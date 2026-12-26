@@ -103,7 +103,7 @@
       '<label class="field">短时复习（分钟，逗号分隔）<input id="s-steps" value="' + ui.esc((s.shortSteps || []).join(',')) + '" placeholder="5,30"></label>' +
       '<div class="muted small" style="margin:-4px 0 10px">答错或抽检失败的词会进入不熟单词集，连续答对设定次数后移出；复习时会随机混入已学旧词。</div>' +
       '<label class="field">默认模式<select id="s-mode">' +
-      [['card', '卡片记忆'], ['en2cn', '看英说中'], ['cn2en', '看中拼英'], ['hand', '手写默写']]
+      [['card', '卡片记忆'], ['en2cn', '看英说中'], ['cn2en', '看中拼英'], ['hand', '手写默写'], ['voice', '语音拼写']]
         .map(([k, l]) => '<option value="' + k + '"' + (s.defaultMode === k ? ' selected' : '') + '>' + l + '</option>').join('') +
       '</select></label>' +
       '<div class="switch-box">' +
@@ -141,7 +141,7 @@
       section('remind', '提醒', remind) +
       pluginsCard +
       section('data', '数据', data) +
-      '<div class="about muted small">小鱼背单词 v1.3.3 · 作者：周奥央</div>';
+      '<div class="about muted small">小鱼背单词 v1.3.4 · 作者：周奥央</div>';
 
     container.innerHTML = html;
 

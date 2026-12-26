@@ -2,7 +2,7 @@
   const XY = window.XY = window.XY || {};
   const ui = XY.ui;
   const TITLES = { learn: '学习新词', review: '复习', dictation: '默写', shaky: '不熟词加练', cram: '总复习' };
-  const MODES = [['card', '卡片记忆'], ['en2cn', '看英说中'], ['cn2en', '看中拼英'], ['hand', '手写默写']];
+  const MODES = [['card', '卡片记忆'], ['en2cn', '看英说中'], ['cn2en', '看中拼英'], ['hand', '手写默写'], ['voice', '语音拼写']];
   const state = {
     kind: null,          // 'learn' | 'review' | 'dictation' | 'shaky'
     extraCount: null,    // 本轮额外学习的新词数量（“再学 10 个”）
@@ -19,7 +19,8 @@
     recognizing: false,
     recogStatus: '',
     recogResult: null,
-    judge: null,         // 手写判分结果 { ok, got, target, rating }；展示判定并等待点「下一词」
+    judge: null,         // 手写/语音判分结果 { ok, got, target, rating, type }；展示判定并等待点「下一词」
+    voice: { listening: false, status: '', text: '', raw: '' }, // 语音拼写状态
     mode: null,          // 本轮手动选择的模式（null = 用设置里的默认模式）
     handOrient: null,    // 'landscape' | 'portrait'
     _orientApplied: null,
@@ -32,7 +33,7 @@
   let resizeObs = null;
 
   function currentMode() {
-    if (state.kind === 'dictation') return 'hand';
+    if (state.kind === 'dictation') return state.mode === 'voice' ? 'voice' : 'hand';
     return state.mode || XY.store.getSettings().defaultMode || 'card';
   }
   function answerText(word, mode) { return mode === 'en2cn' ? meaningText(word) : word.word; }
@@ -179,12 +180,17 @@
     state._spokenKey = null;
     resetHandState();
   }
+  function resetVoiceState() {
+    if (XY.voice && state.voice && state.voice.listening) XY.voice.cancel();
+    state.voice = { listening: false, status: '', text: '', raw: '' };
+  }
   function resetHandState() {
     state.strokes = [];
     state.recognizing = false;
     state.recogStatus = '';
     state.recogResult = null;
     state.judge = null;
+    resetVoiceState();
   }
 
   function rate(rating) {
@@ -254,6 +260,11 @@
       text = f.ok
         ? '✓ 正确：<b>' + ui.esc(f.got) + '</b>'
         : '✗ 你的答案 <b>' + ui.esc(f.got) + '</b>，答案 <b>' + ui.esc(f.target) + '</b> · 已记为忘了';
+    } else if (f.type === 'voice') {
+      const spaced = String(f.got || '').split('').join(' ');
+      text = f.ok
+        ? '✓ 拼读正确：<b>' + ui.esc(f.got) + '</b>'
+        : '✗ 拼读为 <b>' + ui.esc(spaced) + '</b>，答案 <b>' + ui.esc(f.target) + '</b> · 已记为忘了';
     } else if (f.type === 'manual') {
       text = '✓ 已按写对处理：<b>' + ui.esc(f.target) + '</b>';
     } else {
@@ -427,6 +438,91 @@
     if (es && state.engine === 'loading' && !state.recognizing) es.textContent = state.engineStatus || '识别引擎准备中…';
   }
 
+  function voiceErrText(code) {
+    const map = {
+      'no-speech': '没有听到声音，请再试一次',
+      'audio-capture': '没有检测到麦克风',
+      'not-allowed': '没有麦克风权限，请在系统设置中允许本应用录音',
+      'service-not-allowed': '语音识别服务不可用',
+      'network': '语音识别服务连接失败，请检查系统语音服务或改用「手写默写」',
+      'language-not-supported': '设备语音服务不支持英语识别'
+    };
+    return map[code] || ('语音识别出错：' + code);
+  }
+
+  function voiceResultHTML(word) {
+    const j = state.judge;
+    if (j) {
+      const gotText = j.type === 'voice' ? String(j.got || '').split('').join(' ') : j.got;
+      return '<div class="judge-result ' + (j.ok ? 'ok' : 'bad') + '">' +
+        '<div class="judge-line">拼读为 <span class="recog-text">' + ui.esc(gotText) + '</span> ' +
+        (j.ok ? '<span class="recog-ok">✓ 拼写正确</span>' : '<span class="recog-bad">✗ 与答案不一致</span>') + '</div>' +
+        (j.ok ? '' : '<div class="judge-ans">正确答案：<b>' + ui.esc(j.target) + '</b></div>') +
+        '</div>';
+    }
+    if (state.revealed) {
+      return '<div>答案：<strong style="font-size:18px">' + ui.esc(word.word) + '</strong></div>' +
+        (word.phonetic ? '<div class="word-ipa">/' + ui.esc(word.phonetic) + '/</div>' : '');
+    }
+    const v = state.voice;
+    if (v.listening) {
+      const p = XY.voice ? XY.voice.parseSpelled(v.text) : { letters: '' };
+      return '<div class="voice-listening"><span class="mic-dot"></span>正在听…</div>' +
+        (p.letters ? '<div class="voice-letters">' + ui.esc(p.letters.split('').join(' ')) + '</div>' : '') +
+        '<div class="muted small">一个字母一个字母地读，读完停顿一下或点上方按钮</div>';
+    }
+    if (v.text) {
+      const p = XY.voice ? XY.voice.parseSpelled(v.text) : { letters: '' };
+      if (p.letters) return '<div class="muted small">听到：</div><div class="voice-letters">' + ui.esc(p.letters.split('').join(' ')) + '</div>';
+      return '<div class="recog-bad">没有听到字母。请一个字母一个字母地读，不要直接读整个单词。</div>';
+    }
+    return '';
+  }
+
+  function updateVoiceDom() {
+    const word = state.queue[state.idx];
+    const box = document.getElementById('voice-result');
+    if (box && word) box.innerHTML = voiceResultHTML(word);
+    const btn = document.getElementById('voice-btn');
+    if (btn) {
+      btn.textContent = state.voice.listening ? '⏹ 说完了，判定' : '🎤 点我开始拼读';
+      btn.classList.toggle('danger', !!state.voice.listening);
+      btn.classList.toggle('primary', !state.voice.listening);
+    }
+    const st = document.getElementById('voice-status');
+    if (st) st.textContent = state.voice.status || '例如：a - c - r - o - s - s';
+  }
+
+  // 判分面板按钮（手写 / 语音共用）：下一词、识别有误算写对、重写/再说一次
+  function bindJudgeControls() {
+    const nextBtn = document.getElementById('next-btn');
+    if (nextBtn) nextBtn.onclick = () => {
+      const j = state.judge;
+      if (!j) return;
+      state.lastFeedback = { ok: j.ok, type: j.type === 'voice' ? 'voice' : 'hand', got: j.got, target: j.target };
+      rate(j.rating);
+    };
+    const overrideBtn = document.getElementById('override-ok-btn');
+    if (overrideBtn) overrideBtn.onclick = () => {
+      const j = state.judge;
+      if (!j) return;
+      state.lastFeedback = { ok: true, type: 'manual', target: j.target };
+      rate('known');
+    };
+    const rewriteBtn = document.getElementById('rewrite-btn');
+    if (rewriteBtn) rewriteBtn.onclick = () => {
+      if (state.recognizing) return;
+      if (XY.voice) XY.voice.cancel();
+      state.judge = null;
+      state.recogResult = null;
+      state.recogStatus = '';
+      state.revealed = false;
+      state.strokes = [];
+      state.voice = { listening: false, status: '', text: '', raw: '' };
+      XY.app.render();
+    };
+  }
+
   // 单词卡顶部徽标：抽检旧词 / 不熟单词 / 短时巩固进度
   function cardBadges(word) {
     const rec = XY.store.getRecord(word.id);
@@ -488,6 +584,7 @@
 
     // 进入/退出/切换模式时同步横竖屏锁定与 body class
     document.body.classList.toggle('hand-mode', mode === 'hand');
+    document.body.classList.toggle('voice-mode', mode === 'voice');
     syncOrientation(mode);
     XY.app.setBack(exitStudy);
 
@@ -556,10 +653,42 @@
           '<button class="btn sm" id="show-ans-btn">看答案</button>' +
           '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
           rotateHtml +
+          (state.kind === 'dictation' ? '<button class="btn sm" id="switch-voice-btn">语音拼写</button>' : '') +
           '<button class="btn sm ghost" id="exit-study">退出</button>' +
           '</div>';
       }
       html += '</div>';
+      html += hookPayload.extraBottom;
+      html += '</div>';
+    } else if (mode === 'voice') {
+      // —— 语音拼写：看中文释义，一个字母一个字母读出来 ——
+      const v = state.voice;
+      html += '<div class="card voice-card" id="word-card">';
+      html += hookPayload.extraTop;
+      html += '<div class="voice-prompt">' +
+        (badges ? '<div class="row wrap" style="justify-content:center;margin-bottom:4px">' + badges + '</div>' : '') +
+        '<div class="hand-tip">看中文，一个字母一个字母读出英文单词</div>' +
+        '<div class="word-meaning">' + ui.esc(meaningText(word)) + '</div>' +
+        ((s.showPhonetic && word.phonetic) ? '<div class="word-ipa">/' + ui.esc(word.phonetic) + '/ · ' + ui.esc(word.pos || '') + '</div>' : '') +
+        '</div>';
+      html += '<div class="voice-result" id="voice-result">' + voiceResultHTML(word) + '</div>';
+      if (state.judge) {
+        html += '<div class="voice-tools">' +
+          '<button class="btn sm" id="rewrite-btn">再说一次</button>' +
+          '<button class="btn sm primary" id="next-btn">下一词 ›</button>' +
+          (state.judge.ok ? '' : '<button class="btn sm ghost" id="override-ok-btn">识别有误，算写对</button>') +
+          (state.kind === 'dictation' ? '<button class="btn sm" id="switch-hand-btn">手写默写</button>' : '') +
+          '<button class="btn sm ghost" id="exit-study">退出</button>' +
+          '</div>';
+      } else {
+        html += '<button class="btn voice-btn ' + (v.listening ? 'danger' : 'primary') + '" id="voice-btn">' + (v.listening ? '⏹ 说完了，判定' : '🎤 点我开始拼读') + '</button>' +
+          '<div class="voice-status muted small" id="voice-status">' + ui.esc(v.status || '例如：a - c - r - o - s - s') + '</div>' +
+          '<div class="voice-tools">' +
+          '<button class="btn sm" id="show-ans-btn">看答案</button>' +
+          (state.kind === 'dictation' ? '<button class="btn sm" id="switch-hand-btn">手写默写</button>' : '') +
+          '<button class="btn sm ghost" id="exit-study">退出</button>' +
+          '</div>';
+      }
       html += hookPayload.extraBottom;
       html += '</div>';
     } else {
@@ -594,7 +723,7 @@
     if (mode === 'card' && state.revealed) {
       html += '<div class="card"><div class="muted small" style="margin-bottom:8px">按记忆效果评分（忘了会再次出现在本轮）</div>' +
         '<div class="rate-row"><button class="rate-forgot" data-rate="forgot">忘了</button><button class="rate-fuzzy" data-rate="fuzzy">模糊</button><button class="rate-known" data-rate="known">认识</button></div></div>';
-    } else if (mode === 'hand' && !state.judge && (state.revealed || state.recogResult)) {
+    } else if (!state.judge && ((mode === 'hand' && (state.revealed || state.recogResult)) || (mode === 'voice' && state.revealed))) {
       html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';
     } else if ((mode === 'en2cn' || mode === 'cn2en') && state.revealed) {
       html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';
@@ -692,34 +821,21 @@
         XY.app.render();
       };
 
-      const nextBtn = document.getElementById('next-btn');
-      if (nextBtn) nextBtn.onclick = () => {
-        const j = state.judge;
-        if (!j) return;
-        state.lastFeedback = { ok: j.ok, type: 'hand', got: j.got, target: j.target };
-        rate(j.rating);
-      };
-      const overrideBtn = document.getElementById('override-ok-btn');
-      if (overrideBtn) overrideBtn.onclick = () => {
-        const j = state.judge;
-        if (!j) return;
-        state.lastFeedback = { ok: true, type: 'manual', target: j.target };
-        rate('known');
-      };
-      const rewriteBtn = document.getElementById('rewrite-btn');
-      if (rewriteBtn) rewriteBtn.onclick = () => {
-        if (state.recognizing) return;
-        state.judge = null;
-        state.recogResult = null;
-        state.recogStatus = '';
-        state.revealed = false;
-        state.strokes = [];
-        XY.app.render();
-      };
+      bindJudgeControls();
       const giveupHand = document.getElementById('giveup-btn');
       if (giveupHand) giveupHand.onclick = () => {
         state.lastFeedback = { ok: false, type: 'giveup', target: word.word };
         rate('forgot');
+      };
+      const switchVoice = document.getElementById('switch-voice-btn');
+      if (switchVoice) switchVoice.onclick = () => {
+        if (XY.voice) XY.voice.cancel();
+        state.mode = 'voice';
+        state.revealed = false;
+        state.judge = null;
+        state.recogResult = null;
+        state.voice = { listening: false, status: '', text: '', raw: '' };
+        XY.app.render();
       };
 
       const rotateBtn = document.getElementById('rotate-btn');
@@ -730,6 +846,86 @@
       };
       const exitBtn = document.getElementById('exit-study');
       if (exitBtn) exitBtn.onclick = exitStudy;
+      return;
+    }
+
+    if (mode === 'voice') {
+      bindJudgeControls();
+      const voiceBtn = document.getElementById('voice-btn');
+      if (voiceBtn) voiceBtn.onclick = async () => {
+        if (state.voice.listening) { XY.voice.stop(); return; }
+        if (!XY.voice || !XY.voice.available()) {
+          state.voice = { listening: false, status: '当前设备没有可用的语音识别服务，请改用「手写默写」', text: '', raw: '' };
+          XY.app.render();
+          return;
+        }
+        const targetWord = word;
+        state.revealed = false;
+        state.voice = { listening: true, status: '请开始一个字母一个字母地读…', text: '', raw: '' };
+        updateVoiceDom();
+        const res = await XY.voice.start({
+          onPartial: (text) => {
+            if (state.queue[state.idx] !== targetWord || !state.voice.listening) return;
+            state.voice.text = text; state.voice.raw = text;
+            updateVoiceDom();
+          },
+          onEnd: (text, err) => {
+            if (state.queue[state.idx] !== targetWord) return;
+            state.voice.listening = false;
+            if (err) {
+              state.voice.status = voiceErrText(err);
+              state.voice.text = '';
+              XY.app.render();
+              return;
+            }
+            const finalText = text || state.voice.text || '';
+            state.voice.text = finalText; state.voice.raw = finalText;
+            const parsed = XY.voice.parseSpelled(finalText);
+            if (!parsed.letters) {
+              state.voice.status = parsed.words ? '要一个字母一个字母地读，不要直接读整个单词' : '没有听到声音，请再试一次';
+              XY.app.render();
+              return;
+            }
+            const cmp = XY.handwriting.compare(targetWord.word, parsed.letters);
+            state.voice.status = '';
+            state.judge = { ok: cmp.ok, got: parsed.letters, target: targetWord.word, rating: cmp.ok ? 'known' : 'forgot', type: 'voice' };
+            XY.app.render();
+          }
+        });
+        if (!res.ok) {
+          state.voice = {
+            listening: false, text: '', raw: '',
+            status: res.error === 'perm' ? '没有麦克风权限，请在系统设置中允许本应用录音'
+              : (res.error === 'unavailable' ? '当前设备没有可用的语音识别服务，请改用「手写默写」' : ('语音识别启动失败：' + res.error))
+          };
+          XY.app.render();
+          return;
+        }
+        updateVoiceDom();
+      };
+      const showAnsV = document.getElementById('show-ans-btn');
+      if (showAnsV) showAnsV.onclick = () => {
+        if (XY.voice && state.voice.listening) XY.voice.cancel();
+        state.revealed = true;
+        state.voice = { listening: false, status: '', text: '', raw: '' };
+        XY.app.render();
+      };
+      const switchHand = document.getElementById('switch-hand-btn');
+      if (switchHand) switchHand.onclick = () => {
+        if (XY.voice) XY.voice.cancel();
+        state.mode = 'hand';
+        state.revealed = false;
+        state.judge = null;
+        state.voice = { listening: false, status: '', text: '', raw: '' };
+        XY.app.render();
+      };
+      const giveupV = document.getElementById('giveup-btn');
+      if (giveupV) giveupV.onclick = () => {
+        state.lastFeedback = { ok: false, type: 'giveup', target: word.word };
+        rate('forgot');
+      };
+      const exitV = document.getElementById('exit-study');
+      if (exitV) exitV.onclick = exitStudy;
       return;
     }
 
@@ -789,7 +985,10 @@
     },
     onHide() {
       releaseCanvas();
+      if (XY.voice) XY.voice.cancel();
+      resetVoiceState();
       document.body.classList.remove('hand-mode');
+      document.body.classList.remove('voice-mode');
       if (state._orientApplied) { state._orientApplied = null; state.handOrient = null; orient('auto'); }
       state.recognizing = false;
       state.extraCount = null;
