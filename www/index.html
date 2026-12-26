@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:;">
+  <title>小鱼背单词</title>
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- 自定义背景层：位于内容之下，图片与透明度由设置页控制 -->
+  <div id="bg-layer" aria-hidden="true"><div id="bg-image"></div></div>
+  <div id="app">
+    <header id="topbar">
+      <button id="back-btn" class="btn sm ghost back-btn" style="display:none" aria-label="返回">‹ 返回</button>
+      <div class="brand"><img class="logo" src="img/logo.png" alt=""><span id="title">小鱼背单词</span></div>
+      <div id="topbar-extra"></div>
+    </header>
+    <main id="main"></main>
+    <nav id="tabbar"></nav>
+  </div>
+  <div id="toast" class="toast"></div>
+  <div id="modal-root"></div>
+
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/ocr/tesseract.min.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/plugins.js"></script>
+  <script src="js/handwriting.js"></script>
+  <script src="js/reminders.js"></script>
+  <script src="js/views/home.js"></script>
+  <script src="js/views/study.js"></script>
+  <script src="js/views/words.js"></script>
+  <script src="js/views/stats.js"></script>
+  <script src="js/views/plugins.js"></script>
+  <script src="js/views/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

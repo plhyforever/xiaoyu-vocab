@@ -1,0 +1,12 @@
+{
+  "appId": "com.xiaoyu.vocab",
+  "appName": "小鱼背单词",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

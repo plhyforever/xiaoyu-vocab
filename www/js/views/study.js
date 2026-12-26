@@ -1,0 +1,722 @@
+(function () {
+  const XY = window.XY = window.XY || {};
+  const ui = XY.ui;
+  const TITLES = { learn: '学习新词', review: '复习', dictation: '默写', shaky: '不熟词加练' };
+  const MODES = [['card', '卡片记忆'], ['en2cn', '看英说中'], ['cn2en', '看中拼英'], ['hand', '手写默写']];
+  const state = {
+    kind: null,          // 'learn' | 'review' | 'dictation' | 'shaky'
+    extraCount: null,    // 本轮额外学习的新词数量（“再学 10 个”）
+    queue: [],
+    idx: 0,
+    revealed: false,
+    sessionReviewed: 0,
+    sessionCorrect: 0,
+    input: '',
+    lastFeedback: null,  // 上一词判定反馈；下一张卡片顶部展示，不打断流程
+    // 手写模式状态：笔画用 0-1 归一化坐标保存，旋转/缩放后仍能重绘，不丢笔迹
+    strokes: [],
+    recognizing: false,
+    recogStatus: '',
+    recogResult: null,
+    judge: null,         // 手写判分结果 { ok, got, target, rating }；展示判定并等待点「下一词」
+    mode: null,          // 本轮手动选择的模式（null = 用设置里的默认模式）
+    handOrient: null,    // 'landscape' | 'portrait'
+    _orientApplied: null,
+    _spokenKey: null,
+    engine: 'idle',      // 'idle' | 'loading' | 'ready'
+    engineStatus: '',
+    _skipRestart: false
+  };
+  let canvasRef = null;
+  let resizeObs = null;
+
+  function currentMode() {
+    if (state.kind === 'dictation') return 'hand';
+    return state.mode || XY.store.getSettings().defaultMode || 'card';
+  }
+  function answerText(word, mode) { return mode === 'en2cn' ? meaningText(word) : word.word; }
+  // 释义本身带了词性前缀（如 "n.能力；才能"），展示时去掉前缀、由词性标签单独呈现
+  function meaningText(word) {
+    let m = String(word.meaning || '');
+    const p = String(word.pos || '');
+    if (p && m.startsWith(p)) m = m.slice(p.length).trim();
+    else m = m.replace(/^[a-zA-Z./& ]+\.\s*/, '');
+    return m || String(word.meaning || '');
+  }
+
+  // ===== 横屏 / 竖屏（Capacitor ScreenOrientation 原生插件，浏览器环境自动降级） =====
+  function getOrientationPlugin() {
+    const cap = window.Capacitor;
+    if (!cap) return null;
+    try {
+      if (cap.Plugins && cap.Plugins.ScreenOrientation) return cap.Plugins.ScreenOrientation;
+      if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('ScreenOrientation');
+    } catch (e) {}
+    return null;
+  }
+  async function orient(target) { // 'landscape' | 'portrait' | 'auto'
+    try {
+      const plugin = getOrientationPlugin();
+      if (plugin && typeof plugin.lock === 'function') {
+        if (target === 'auto') { if (typeof plugin.unlock === 'function') await plugin.unlock(); }
+        else await plugin.lock({ orientation: target });
+        return true;
+      }
+    } catch (e) { console.warn('[orientation] native failed', e); }
+    try {
+      if (target === 'auto') {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        return true;
+      }
+      if (screen.orientation && screen.orientation.lock) { await screen.orientation.lock(target); return true; }
+    } catch (e) { /* 浏览器未全屏时会被拒绝，忽略；布局仍由 CSS 自适应 */ }
+    return false;
+  }
+  function syncOrientation(mode) {
+    if (mode === 'hand') {
+      if (state._orientApplied === 'hand') return;
+      state._orientApplied = 'hand';
+      const s = XY.store.getSettings();
+      state.handOrient = s.handLandscape ? 'landscape' : 'portrait';
+      orient(state.handOrient);
+    } else if (state._orientApplied) {
+      state._orientApplied = null;
+      state.handOrient = null;
+      orient('auto');
+    }
+  }
+
+  // ===== 答案校验（文字输入模式，逐字母完全一致才算对） =====
+  function normalize(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g, ''); }
+  function checkAnswer(word, text, mode) {
+    const val = String(text || '').trim();
+    if (!val) return false;
+    if (mode === 'en2cn') {
+      const cn = String(word.meaning || '').replace(/^[a-zA-Z./& ]+\./, '');
+      const parts = cn.split(/[;；]/).map(s => normalize(s)).filter(Boolean);
+      return parts.some(p => p.length >= 2 && normalize(val).includes(p)) || normalize(val) === normalize(cn);
+    }
+    if (mode === 'cn2en') {
+      const raw = String(word.word || '');
+      const target = normalize(raw.replace(/\(.*?\)/g, ''));
+      const alt = normalize(raw);
+      const got = normalize(val);
+      return !!target && (got === target || got === alt);
+    }
+    return false;
+  }
+
+  function startSession() {
+    const kind = state.kind || 'review';
+    const opts = { scope: kind };
+    if (kind === 'learn' && state.extraCount != null) opts.count = state.extraCount;
+    state.queue = XY.srs.buildQueue(opts);
+    state.idx = 0;
+    state.revealed = false;
+    state.sessionReviewed = 0;
+    state.sessionCorrect = 0;
+    state.input = '';
+    state.lastFeedback = null;
+    state._spokenKey = null;
+    resetHandState();
+  }
+  function resetHandState() {
+    state.strokes = [];
+    state.recognizing = false;
+    state.recogStatus = '';
+    state.recogResult = null;
+    state.judge = null;
+  }
+
+  function rate(rating) {
+    const word = state.queue[state.idx];
+    if (!word) return;
+    const settings = XY.store.getSettings();
+    const prev = XY.store.getRecord(word.id);
+    const rec = XY.srs.rate(word.id, rating);
+    if (!rec) return;
+    state.sessionReviewed++;
+    if (rating === 'known') state.sessionCorrect++;
+    state.revealed = false;
+    state.input = '';
+    resetHandState();
+    state.idx++;
+    if (rating === 'forgot') {
+      // 忘了：本轮末尾再出现一次，之后按短时步骤复查
+      state.queue.push(word);
+    } else if (rating === 'fuzzy') {
+      state.queue.splice(Math.min(state.idx + 2, state.queue.length), 0, word);
+    } else if (rec.learning) {
+      // 处于短时巩固：隔几张卡再出现，趁热反复
+      state.queue.splice(Math.min(state.idx + 4, state.queue.length), 0, word);
+    }
+    if (prev && prev.shaky && !rec.shaky) {
+      ui.toast('连续答对 ' + settings.shakyGraduate + ' 次，已移出不熟单词集：' + word.word);
+    } else if (rec.shaky && (!prev || !prev.shaky)) {
+      ui.toast('已加入不熟单词集：' + word.word);
+    }
+    if (state.idx >= state.queue.length || state.sessionReviewed >= settings.dailyReviewLimit) {
+      XY.plugins.callHook('onReviewComplete', { reviewed: state.sessionReviewed, kind: state.kind });
+    }
+    XY.app.render();
+  }
+
+  function open(kind, opts) {
+    opts = opts || {};
+    state.kind = TITLES[kind] ? kind : 'review';
+    state.extraCount = opts.count != null ? opts.count : null;
+    state.mode = null;
+    state._spokenKey = null;
+    state._skipRestart = true;
+    startSession();
+    XY.app.navigate('study');
+  }
+
+  function exitStudy() {
+    const remaining = state.queue.length - state.idx;
+    if (state.sessionReviewed > 0 && remaining > 0) {
+      ui.confirm('退出本次' + (TITLES[state.kind] || '学习') + '？已完成的进度会保留。', () => XY.app.navigate('home'));
+    } else {
+      XY.app.navigate('home');
+    }
+  }
+
+  // ===== 判定反馈条 =====
+  function feedbackHTML() {
+    const f = state.lastFeedback;
+    if (!f) return '';
+    let text;
+    if (f.type === 'hand') {
+      text = f.ok
+        ? '✓ 识别正确：<b>' + ui.esc(f.got) + '</b>'
+        : '✗ 识别为 <b>' + ui.esc(f.got) + '</b>，答案 <b>' + ui.esc(f.target) + '</b> · 已记为忘了';
+    } else if (f.type === 'typed') {
+      text = f.ok
+        ? '✓ 正确：<b>' + ui.esc(f.got) + '</b>'
+        : '✗ 你的答案 <b>' + ui.esc(f.got) + '</b>，答案 <b>' + ui.esc(f.target) + '</b> · 已记为忘了';
+    } else {
+      text = '答案 <b>' + ui.esc(f.target) + '</b> · 已记为忘了';
+    }
+    return '<div class="feedback-banner ' + (f.ok ? 'ok' : 'bad') + '" data-dismiss-feedback title="点击关闭">' + text + '</div>';
+  }
+
+  // ===== 手写画布（支持竖屏/横屏、旋转后不丢笔画） =====
+  const INK = '#1f2933';
+  function inkWidth(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    return 3.2 * (canvas.width / Math.max(1, rect.width));
+  }
+  function redrawStrokes(canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = INK;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = inkWidth(canvas);
+    const W = canvas.width, H = canvas.height;
+    for (const stroke of state.strokes) {
+      if (!stroke.length) continue;
+      if (stroke.length === 1) {
+        ctx.beginPath();
+        ctx.arc(stroke[0].x * W, stroke[0].y * H, Math.max(1, ctx.lineWidth / 2), 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+      ctx.beginPath();
+      ctx.moveTo(stroke[0].x * W, stroke[0].y * H);
+      for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x * W, stroke[i].y * H);
+      ctx.stroke();
+    }
+  }
+  function fitCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = Math.max(1, Math.round(rect.width * dpr));
+    const h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    redrawStrokes(canvas);
+  }
+  function bindCanvas(canvas) {
+    canvasRef = canvas;
+    fitCanvas(canvas);
+    if (resizeObs) { try { resizeObs.disconnect(); } catch (e) {} }
+    if (typeof ResizeObserver === 'function' && canvas.parentElement) {
+      resizeObs = new ResizeObserver(() => {
+        if (canvasRef === canvas && canvas.isConnected) fitCanvas(canvas);
+      });
+      resizeObs.observe(canvas.parentElement);
+    }
+
+    let drawing = false;
+    let activeId = null;
+    function pos(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    }
+    function drawSeg(a, b) {
+      const ctx = canvas.getContext('2d');
+      ctx.strokeStyle = INK;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = inkWidth(canvas);
+      ctx.beginPath();
+      ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
+      ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+      ctx.stroke();
+    }
+    canvas.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (state.recognizing || state.judge) return;
+      drawing = true;
+      activeId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      state.strokes.push([pos(e)]);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!drawing || e.pointerId !== activeId) return;
+      e.preventDefault();
+      const stroke = state.strokes[state.strokes.length - 1];
+      const p = pos(e);
+      const last = stroke[stroke.length - 1];
+      if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) < 0.0015) return;
+      drawSeg(last, p);
+      stroke.push(p);
+    });
+    function finish() {
+      if (!drawing) return;
+      drawing = false;
+      activeId = null;
+      redrawStrokes(canvas);
+    }
+    canvas.addEventListener('pointerup', finish);
+    canvas.addEventListener('pointercancel', finish);
+    canvas.addEventListener('pointerleave', e => { if (drawing && e.buttons === 0) finish(); });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  function releaseCanvas() {
+    if (resizeObs) { try { resizeObs.disconnect(); } catch (e) {} resizeObs = null; }
+    canvasRef = null;
+  }
+
+  // 提前在后台加载识别引擎，避免首次点“识别”时干等模型加载
+  function ensureEngine() {
+    if (!XY.handwriting || state.engine === 'loading' || state.engine === 'ready') return;
+    state.engine = 'loading';
+    state.engineStatus = '识别引擎准备中…';
+    XY.handwriting.setProgressHandler(p => {
+      state.engineStatus = (p && p.status) || state.engineStatus;
+      const es = document.getElementById('engine-status');
+      if (es && !state.recognizing) es.textContent = state.engineStatus;
+    });
+    XY.handwriting.preload().then(() => {
+      state.engine = 'ready';
+      state.engineStatus = '';
+      const es = document.getElementById('engine-status');
+      if (es && !state.recognizing) es.textContent = '';
+    }).catch(() => {
+      state.engine = 'idle';
+      state.engineStatus = '';
+    });
+  }
+
+  function handResultHTML(word) {
+    if (state.recognizing) {
+      return '<span class="muted">' + ui.esc(state.recogStatus || '正在识别…') + '</span>';
+    }
+    const j = state.judge;
+    if (j) {
+      return '<div class="judge-result ' + (j.ok ? 'ok' : 'bad') + '">' +
+        '<div class="judge-line">识别为 <span class="recog-text">' + ui.esc(j.got) + '</span> ' +
+        (j.ok ? '<span class="recog-ok">✓ 拼写正确</span>' : '<span class="recog-bad">✗ 与答案不一致</span>') + '</div>' +
+        (j.ok ? '' : '<div class="judge-ans">正确答案：<b>' + ui.esc(j.target) + '</b></div>') +
+        '</div>';
+    }
+    const r = state.recogResult;
+    if (r) {
+      if (r.error) return '<span class="recog-bad">' + ui.esc(r.error) + '</span>';
+      if (r.text) {
+        return '<span class="recog-text">' + ui.esc(r.text) + '</span> <span class="' + (r.ok ? 'recog-ok' : 'recog-bad') + '">' +
+          (r.ok ? '✓' : '✗') + '</span> <span class="muted small">答案 ' + ui.esc(word.word) + '</span>';
+      }
+      return '<span class="recog-bad">未识别出字母，请写得更大、更工整一些</span>';
+    }
+    if (state.revealed) {
+      return '<div>答案：<strong style="font-size:18px">' + ui.esc(word.word) + '</strong></div>' +
+        (word.phonetic ? '<div class="word-ipa">/' + ui.esc(word.phonetic) + '/</div>' : '');
+    }
+    return '';
+  }
+
+  function updateHandDom() {
+    const word = state.queue[state.idx];
+    const res = document.getElementById('hand-result');
+    if (res && word) res.innerHTML = handResultHTML(word);
+    const rb = document.getElementById('recognize-btn');
+    if (rb) {
+      rb.disabled = !!state.recognizing;
+      rb.textContent = state.recognizing ? '识别中…' : '识别手写';
+    }
+    const es = document.getElementById('engine-status');
+    if (es && state.engine === 'loading' && !state.recognizing) es.textContent = state.engineStatus || '识别引擎准备中…';
+  }
+
+  // 单词卡顶部徽标：抽检旧词 / 不熟单词 / 短时巩固进度
+  function cardBadges(word) {
+    const rec = XY.store.getRecord(word.id);
+    const s = XY.store.getSettings();
+    let out = '';
+    if (XY.srs.isSurprise(word.id)) out += '<span class="chip chip-surprise">🔍 抽检旧词</span>';
+    if (rec && rec.shaky) out += '<span class="chip chip-shaky">⚠ 不熟词 ' + (rec.streak || 0) + '/' + s.shakyGraduate + '</span>';
+    else if (rec && rec.learning) out += '<span class="chip">⏱ 短时巩固 ' + (rec.sp || 0) + '/' + ((s.shortSteps || []).length) + '</span>';
+    return out;
+  }
+
+  function emptyState(s) {
+    const kind = state.kind || 'review';
+    const done = state.sessionReviewed > 0;
+    const actions = [];
+    let title = '', desc = '';
+    if (kind === 'learn') {
+      const remainingNew = XY.srs.newWords().length;
+      const target = Math.max(1, Number(s.dailyNew) || 20);
+      const learnedToday = XY.srs.todayNewLearned();
+      title = done ? '本轮学习完成' : (!remainingNew ? '新词已全部学完' : '今日新词已完成');
+      desc = remainingNew ? '今日目标 ' + target + ' 个，已学 ' + learnedToday + ' 个。' : '已启用词库里的单词都学过了。';
+      actions.push({ id: 'to-review', label: '去复习', cls: 'primary', fn: () => open('review') });
+      actions.push({ id: 'to-dictation', label: '去默写', cls: '', fn: () => open('dictation') });
+      if (remainingNew) actions.push({ id: 'learn-more', label: '再学 10 个', cls: '', fn: () => { state.extraCount = 10; state.mode = null; startSession(); XY.app.render(); } });
+    } else if (kind === 'review') {
+      const shaky = XY.srs.shakyWords().length;
+      title = done ? '本轮复习完成' : '暂无到期要复习的单词';
+      desc = done ? '下一次复习已按记忆曲线排好。' : (shaky ? '不熟单词集还有 ' + shaky + ' 个词，可以单独加练。' : '可以学习新词，或去默写巩固。');
+      actions.push({ id: 'to-learn', label: '去学习', cls: 'primary', fn: () => open('learn') });
+      actions.push({ id: 'to-dictation', label: '去默写', cls: '', fn: () => open('dictation') });
+      if (shaky) actions.push({ id: 'to-shaky', label: '加练不熟词', cls: '', fn: () => open('shaky') });
+    } else if (kind === 'dictation') {
+      title = done ? '本轮默写完成' : '还没有可默写的单词';
+      desc = done ? '可以随时再来一轮默写。' : '先学习或复习一些单词，再来默写。';
+      actions.push({ id: 'to-dictation', label: '再默写一轮', cls: 'primary', fn: () => open('dictation') });
+      actions.push({ id: 'to-learn', label: '去学习', cls: '', fn: () => open('learn') });
+      actions.push({ id: 'to-review', label: '去复习', cls: '', fn: () => open('review') });
+    } else {
+      title = done ? '本轮不熟词练完' : '不熟单词集已清空';
+      desc = '连续答对 ' + s.shakyGraduate + ' 次就会移出不熟单词集。';
+      actions.push({ id: 'to-home', label: '返回首页', cls: 'primary', fn: () => XY.app.navigate('home') });
+    }
+    return { title, desc, actions };
+  }
+
+  function render(container) {
+    const s = XY.store.getSettings();
+    const mode = currentMode();
+    const total = state.queue.length;
+    const done = Math.min(state.idx, total);
+    const pct = total ? Math.round(done / total * 100) : 100;
+    const word = state.queue[state.idx];
+
+    // 进入/退出/切换模式时同步横竖屏锁定与 body class
+    document.body.classList.toggle('hand-mode', mode === 'hand');
+    syncOrientation(mode);
+    XY.app.setBack(exitStudy);
+
+    let html = feedbackHTML();
+    let actions = [];
+
+    if (mode !== 'hand') {
+      html += '<div class="card study-head">' +
+        '<div class="row between"><strong>' + (TITLES[state.kind] || '学习') + '</strong>' +
+        '<span class="muted small">' + done + ' / ' + total + '</span></div>' +
+        '<div class="progress" style="margin:8px 0 10px"><i style="width:' + pct + '%"></i></div>' +
+        (state.kind !== 'dictation'
+          ? '<div class="tabs-inline" style="margin:0">' + MODES.map(([k, label]) =>
+            '<button class="btn sm ' + (mode === k ? 'active' : '') + '" data-mode="' + k + '">' + label + '</button>').join('') + '</div>'
+          : '') +
+        '</div>';
+    }
+
+    if (!word) {
+      const e = emptyState(s);
+      html += '<div class="card empty"><div style="font-size:40px">🐟</div><h2>' + e.title + '</h2>' +
+        '<p class="muted">' + e.desc + '</p>' +
+        '<div class="row wrap" style="justify-content:center">' +
+        e.actions.map(a => '<button class="btn ' + a.cls + '" id="' + a.id + '">' + a.label + '</button>').join('') +
+        '</div></div>';
+      container.innerHTML = html;
+      actions = e.actions;
+      bindCommon(container);
+      actions.forEach(a => { const el = document.getElementById(a.id); if (el) el.onclick = a.fn; });
+      return;
+    }
+
+    const hookPayload = { word, mode, extraTop: '', extraBottom: '' };
+    XY.plugins.callHook('beforeRenderCard', hookPayload);
+    const badges = cardBadges(word);
+
+    if (mode === 'hand') {
+      // —— 手写默写：提示 / 画布 / 识别结果 / 工具按钮，竖屏横屏自适应 ——
+      html += '<div class="card hand-card" id="word-card">';
+      html += hookPayload.extraTop;
+      html += '<div class="hand-stage">';
+      html += '<div class="hand-prompt">' +
+        (badges ? '<div class="row wrap" style="margin-bottom:4px">' + badges + '</div>' : '') +
+        '<div class="hand-tip">看中文，手写英文单词</div>' +
+        '<div class="word-meaning">' + ui.esc(meaningText(word)) + '</div>' +
+        ((s.showPhonetic && word.phonetic) ? '<div class="word-ipa">/' + ui.esc(word.phonetic) + '/ · ' + ui.esc(word.pos || '') + '</div>' : '') +
+        '<div class="hand-engine muted small" id="engine-status"></div>' +
+        '</div>';
+      html += '<div class="canvas-wrap hand-canvas-wrap"><canvas id="handwriting"></canvas></div>';
+      html += '<div class="hand-result" id="hand-result">' + handResultHTML(word) + '</div>';
+      const rotateHtml = '<button class="btn sm" id="rotate-btn">' + (state.handOrient === 'portrait' ? '横屏手写' : '竖屏手写') + '</button>';
+      if (state.judge) {
+        // 已判分：给出明确的「下一词」按钮，点了才记入结果并进入下一词
+        html += '<div class="hand-tools">' +
+          '<button class="btn sm" id="rewrite-btn">重写</button>' +
+          '<button class="btn sm primary" id="next-btn">下一词 ›</button>' +
+          '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
+          rotateHtml +
+          '<button class="btn sm ghost" id="exit-study">退出</button>' +
+          '</div>';
+      } else {
+        html += '<div class="hand-tools">' +
+          '<button class="btn sm" id="clear-canvas">清空</button>' +
+          (s.handOCR ? '<button class="btn sm primary" id="recognize-btn">' + (state.recognizing ? '识别中…' : '识别手写') + '</button>' : '') +
+          '<button class="btn sm" id="show-ans-btn">看答案</button>' +
+          '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
+          rotateHtml +
+          '<button class="btn sm ghost" id="exit-study">退出</button>' +
+          '</div>';
+      }
+      html += '</div>';
+      html += hookPayload.extraBottom;
+      html += '</div>';
+    } else {
+      html += '<div class="card word-card" id="word-card">';
+      html += hookPayload.extraTop;
+      if (badges) html += '<div class="row wrap" style="justify-content:center">' + badges + '</div>';
+      if (mode === 'card' || mode === 'en2cn') {
+        html += '<div class="word-en">' + ui.esc(word.word) + '</div>';
+        if (s.showPhonetic && word.phonetic) html += '<div class="word-ipa">/' + ui.esc(word.phonetic) + '/</div>';
+        if (word.pos) html += '<span class="chip">' + ui.esc(word.pos) + '</span>';
+      } else {
+        if (mode === 'cn2en' && word.phonetic && s.showPhonetic) html += '<div class="word-ipa">/' + ui.esc(word.phonetic) + '/ · ' + ui.esc(word.pos || '') + '</div>';
+        html += '<div class="word-meaning">' + ui.esc(meaningText(word)) + '</div>';
+      }
+      html += hookPayload.extraBottom;
+
+      if (mode === 'card') {
+        if (state.revealed) html += '<div class="divider"></div><div class="word-meaning">' + ui.esc(meaningText(word)) + '</div>';
+        else html += '<button class="btn primary" id="reveal-btn" style="margin-top:18px">显示释义</button>';
+        html += '<div class="row" style="margin-top:14px;justify-content:center"><button class="btn sm" id="speak-btn">🔊 发音</button></div>';
+      } else if (state.revealed) {
+        html += '<div class="reveal-ans"><div class="muted small">参考答案</div><div class="reveal-ans-text">' + ui.esc(answerText(word, mode)) + '</div></div>';
+      } else {
+        html += '<input id="answer-input" style="margin-top:20px" placeholder="' + (mode === 'en2cn' ? '输入中文释义（任一义项即可）' : '输入英文单词') + '" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + ui.esc(state.input) + '">';
+        html += '<div class="row" style="margin-top:10px"><button class="btn primary" id="check-btn" style="flex:1">检查答案</button><button class="btn" id="show-ans-btn">看答案</button></div>';
+        html += '<div class="row" style="margin-top:14px;justify-content:center"><button class="btn sm" id="speak-btn">🔊 发音</button></div>';
+      }
+      html += '</div>';
+    }
+
+    // 自评仅保留在「卡片记忆」；默写 / 拼写由程序直接判对错，答完即进入下一词
+    if (mode === 'card' && state.revealed) {
+      html += '<div class="card"><div class="muted small" style="margin-bottom:8px">按记忆效果评分（忘了会再次出现在本轮）</div>' +
+        '<div class="rate-row"><button class="rate-forgot" data-rate="forgot">忘了</button><button class="rate-fuzzy" data-rate="fuzzy">模糊</button><button class="rate-known" data-rate="known">认识</button></div></div>';
+    } else if (mode === 'hand' && !state.judge && (state.revealed || state.recogResult)) {
+      html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';
+    } else if ((mode === 'en2cn' || mode === 'cn2en') && state.revealed) {
+      html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';
+    }
+
+    container.innerHTML = html;
+    XY.plugins.callHook('afterRenderCard', { word, mode, container });
+
+    bindCommon(container);
+    container.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
+
+    const speakBtn = document.getElementById('speak-btn');
+    if (speakBtn) speakBtn.onclick = () => {
+      ui.speak(String(word.word || '').replace(/\(.*?\)/g, '')).then(ok => { if (!ok) ui.toast('未找到可用的语音引擎'); });
+    };
+
+    if (s.autoSpeak) {
+      const key = word.id + ':' + mode + (mode === 'card' ? (state.revealed ? ':r' : '') : '');
+      const shouldSpeak = mode === 'en2cn' || (mode === 'card' && state.revealed);
+      if (shouldSpeak && state._spokenKey !== key) {
+        state._spokenKey = key;
+        ui.speak(String(word.word || '').replace(/\(.*?\)/g, ''));
+      }
+    }
+
+    if (mode === 'hand') {
+      const canvas = document.getElementById('handwriting');
+      if (canvas) bindCanvas(canvas);
+      if (s.handOCR) ensureEngine();
+
+      const clearBtn = document.getElementById('clear-canvas');
+      if (clearBtn) clearBtn.onclick = () => {
+        if (state.recognizing) return;
+        state.strokes = [];
+        state.recogResult = null;
+        state.recogStatus = '';
+        state.revealed = false;
+        if (canvasRef) redrawStrokes(canvasRef);
+        XY.app.render();
+      };
+
+      const recogBtn = document.getElementById('recognize-btn');
+      if (recogBtn) recogBtn.onclick = async () => {
+        if (state.recognizing || !canvasRef) return;
+        if (!state.strokes.length) { ui.toast('请先在画板上手写'); return; }
+        const targetWord = word;
+        state.recognizing = true;
+        state.recogResult = null;
+        state.recogStatus = '正在识别…';
+        updateHandDom();
+        XY.handwriting.setProgressHandler(p => {
+          state.recogStatus = (p && p.status) || state.recogStatus;
+          if (state.recognizing) {
+            const el = document.getElementById('hand-result');
+            if (el) el.innerHTML = handResultHTML(targetWord);
+          }
+        });
+        try {
+          const res = await XY.handwriting.recognize(canvasRef, { word: targetWord.word, meaning: targetWord.meaning });
+          if (state.queue[state.idx] !== targetWord) return;
+          const text = String((res && res.text) || '');
+          if (!text) {
+            state.recogResult = { text: '', raw: res && res.raw, ok: false, engine: res && res.engine };
+          } else {
+            const cmp = XY.handwriting.compare(targetWord.word, text);
+            state.recogResult = null;
+            state.revealed = false;
+            state.judge = { ok: cmp.ok, got: text, target: targetWord.word, rating: cmp.ok ? 'known' : 'forgot' };
+          }
+        } catch (e) {
+          const msg = String((e && e.message) || e);
+          if (state.queue[state.idx] !== targetWord) return;
+          if (/EMPTY/.test(msg)) {
+            state.recogResult = null;
+            ui.toast('没有检测到手写笔迹');
+          } else {
+            state.recogResult = { error: '识别失败：' + msg };
+          }
+        } finally {
+          state.recognizing = false;
+          state.recogStatus = '';
+          XY.handwriting.setProgressHandler(null);
+          if (state.queue[state.idx] === targetWord) { updateHandDom(); XY.app.render(); }
+        }
+      };
+
+      const showAns = document.getElementById('show-ans-btn');
+      if (showAns) showAns.onclick = () => {
+        if (state.recognizing) return;
+        state.revealed = true;
+        state.recogResult = null;
+        XY.app.render();
+      };
+
+      const nextBtn = document.getElementById('next-btn');
+      if (nextBtn) nextBtn.onclick = () => {
+        const j = state.judge;
+        if (!j) return;
+        state.lastFeedback = { ok: j.ok, type: 'hand', got: j.got, target: j.target };
+        rate(j.rating);
+      };
+      const rewriteBtn = document.getElementById('rewrite-btn');
+      if (rewriteBtn) rewriteBtn.onclick = () => {
+        if (state.recognizing) return;
+        state.judge = null;
+        state.recogResult = null;
+        state.recogStatus = '';
+        state.revealed = false;
+        state.strokes = [];
+        XY.app.render();
+      };
+      const giveupHand = document.getElementById('giveup-btn');
+      if (giveupHand) giveupHand.onclick = () => {
+        state.lastFeedback = { ok: false, type: 'giveup', target: word.word };
+        rate('forgot');
+      };
+
+      const rotateBtn = document.getElementById('rotate-btn');
+      if (rotateBtn) rotateBtn.onclick = () => {
+        state.handOrient = state.handOrient === 'portrait' ? 'landscape' : 'portrait';
+        orient(state.handOrient);
+        XY.app.render();
+      };
+      const exitBtn = document.getElementById('exit-study');
+      if (exitBtn) exitBtn.onclick = exitStudy;
+      return;
+    }
+
+    // —— 卡片 / 文字输入模式 ——
+    const reveal = document.getElementById('reveal-btn');
+    if (reveal) reveal.onclick = () => { state.revealed = true; XY.app.render(); };
+    const showAns = document.getElementById('show-ans-btn');
+    if (showAns) showAns.onclick = () => { state.revealed = true; state.input = ''; XY.app.render(); };
+    const giveup = document.getElementById('giveup-btn');
+    if (giveup) giveup.onclick = () => {
+      state.lastFeedback = { ok: false, type: 'giveup', target: answerText(word, mode) };
+      rate('forgot');
+    };
+    const inp = document.getElementById('answer-input');
+    if (inp) {
+      inp.oninput = () => { state.input = inp.value; };
+      inp.onkeydown = e => { if (e.key === 'Enter') doCheck(); };
+      if (document.activeElement !== inp) { try { inp.focus(); } catch (e) {} }
+    }
+    const checkBtn = document.getElementById('check-btn');
+    if (checkBtn) checkBtn.onclick = doCheck;
+    function doCheck() {
+      const val = String(state.input || '').trim();
+      if (!val) { ui.toast('先输入答案'); return; }
+      const ok = checkAnswer(word, val, mode);
+      state.lastFeedback = ok
+        ? { ok: true, type: 'typed', got: val, target: answerText(word, mode) }
+        : { ok: false, type: 'typed', got: val, target: answerText(word, mode) };
+      rate(ok ? 'known' : 'forgot');
+    }
+  }
+
+  function bindCommon(container) {
+    container.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+      state.mode = b.dataset.mode;
+      state.revealed = false;
+      state.input = '';
+      state.recogResult = null;
+      resetHandState();
+      XY.app.render();
+    });
+    container.querySelectorAll('[data-dismiss-feedback]').forEach(b => b.onclick = () => {
+      state.lastFeedback = null;
+      XY.app.render();
+    });
+  }
+
+  XY.views = XY.views || {};
+  XY.views.study = {
+    title: '学习',
+    getTitle() { return TITLES[state.kind] || '学习'; },
+    render,
+    open,
+    onShow() {
+      if (state._skipRestart) { state._skipRestart = false; return; }
+      startSession();
+    },
+    onHide() {
+      releaseCanvas();
+      document.body.classList.remove('hand-mode');
+      if (state._orientApplied) { state._orientApplied = null; state.handOrient = null; orient('auto'); }
+      state.recognizing = false;
+      state.extraCount = null;
+      state._skipRestart = false;
+    },
+    sessionState: state
+  };
+})();
