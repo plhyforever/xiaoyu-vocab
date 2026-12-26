@@ -254,6 +254,8 @@
       text = f.ok
         ? '✓ 正确：<b>' + ui.esc(f.got) + '</b>'
         : '✗ 你的答案 <b>' + ui.esc(f.got) + '</b>，答案 <b>' + ui.esc(f.target) + '</b> · 已记为忘了';
+    } else if (f.type === 'manual') {
+      text = '✓ 已按写对处理：<b>' + ui.esc(f.target) + '</b>';
     } else {
       text = '答案 <b>' + ui.esc(f.target) + '</b> · 已记为忘了';
     }
@@ -542,6 +544,7 @@
         html += '<div class="hand-tools">' +
           '<button class="btn sm" id="rewrite-btn">重写</button>' +
           '<button class="btn sm primary" id="next-btn">下一词 ›</button>' +
+          (state.judge.ok ? '' : '<button class="btn sm ghost" id="override-ok-btn">识别有误，算写对</button>') +
           '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
           rotateHtml +
           '<button class="btn sm ghost" id="exit-study">退出</button>' +
@@ -695,6 +698,13 @@
         if (!j) return;
         state.lastFeedback = { ok: j.ok, type: 'hand', got: j.got, target: j.target };
         rate(j.rating);
+      };
+      const overrideBtn = document.getElementById('override-ok-btn');
+      if (overrideBtn) overrideBtn.onclick = () => {
+        const j = state.judge;
+        if (!j) return;
+        state.lastFeedback = { ok: true, type: 'manual', target: j.target };
+        rate('known');
       };
       const rewriteBtn = document.getElementById('rewrite-btn');
       if (rewriteBtn) rewriteBtn.onclick = () => {

@@ -96,47 +96,85 @@
     return workerPromise;
   }
 
-  // 从画布裁出笔迹包围盒并转成白底黑字的识别图
-  function prepare(canvas) {
+  // 扫描画布笔迹：按「行」切分（长单词可能被分两行写），每行单独裁切、放大成白底黑字识别图
+  function prepareLines(canvas) {
     const w = canvas.width, h = canvas.height;
     if (!w || !h) throw new Error('画布尚未就绪');
     const ctx = canvas.getContext('2d');
     const img = ctx.getImageData(0, 0, w, h).data;
-    let minX = w, minY = h, maxX = -1, maxY = -1;
+    const rowMin = new Int32Array(h).fill(-1);
+    const rowMax = new Int32Array(h).fill(-1);
+    let minY = h, maxY = -1;
     for (let y = 0; y < h; y++) {
       const row = y * w * 4;
       for (let x = 0; x < w; x++) {
         if (img[row + x * 4 + 3] > 30) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
+          if (rowMin[y] === -1 || x < rowMin[y]) rowMin[y] = x;
+          if (x > rowMax[y]) rowMax[y] = x;
           if (y < minY) minY = y;
           if (y > maxY) maxY = y;
         }
       }
     }
-    if (maxX < minX || maxY < minY) throw new Error('EMPTY:没有检测到手写笔迹');
-    const bw = maxX - minX + 1, bh = maxY - minY + 1;
-    const pad = 24;
-    // 把笔迹缩放到合适高度（Tesseract 对字高 ~120px 已足够稳），控制尺寸以缩短识别耗时
-    let scale = 120 / bh;
-    scale = Math.min(scale, 3.2);
-    if (bw * scale > 900) scale = 900 / bw;
-    const dw = Math.max(1, Math.round(bw * scale)), dh = Math.max(1, Math.round(bh * scale));
-    const out = document.createElement('canvas');
-    out.width = dw + pad * 2;
-    out.height = dh + pad * 2;
-    const octx = out.getContext('2d');
-    octx.fillStyle = '#ffffff';
-    octx.fillRect(0, 0, out.width, out.height);
-    octx.imageSmoothingEnabled = true;
-    octx.imageSmoothingQuality = 'high';
-    // 略微加粗笔迹，提升识别率
-    octx.drawImage(canvas, minX, minY, bw, bh, pad, pad, dw, dh);
-    octx.globalAlpha = 0.55;
-    octx.drawImage(canvas, minX, minY, bw, bh, pad + 1.4, pad, dw, dh);
-    octx.drawImage(canvas, minX, minY, bw, bh, pad, pad + 1.4, dw, dh);
-    octx.globalAlpha = 1;
-    return out;
+    if (maxY < minY) throw new Error('EMPTY:没有检测到手写笔迹');
+
+    // 1) 连续有笔迹的行 → 原始行带
+    const raw = [];
+    let cur = null;
+    for (let y = minY; y <= maxY; y++) {
+      if (rowMin[y] !== -1) {
+        if (!cur) cur = { y0: y, y1: y, x0: rowMin[y], x1: rowMax[y] };
+        else {
+          cur.y1 = y;
+          if (rowMin[y] < cur.x0) cur.x0 = rowMin[y];
+          if (rowMax[y] > cur.x1) cur.x1 = rowMax[y];
+        }
+      } else if (cur) { raw.push(cur); cur = null; }
+    }
+    if (cur) raw.push(cur);
+
+    // 2) 合并距离很近的行带（如 i 的点、引号等小笔画）；真正另起一行的大间隔才拆开
+    const bands = [];
+    raw.forEach(b => {
+      const prev = bands[bands.length - 1];
+      if (prev) {
+        const gap = b.y0 - prev.y1 - 1;
+        const h1 = prev.y1 - prev.y0 + 1, h2 = b.y1 - b.y0 + 1;
+        if (gap <= Math.max(8, 0.15 * Math.min(h1, h2))) {
+          prev.y1 = b.y1;
+          prev.x0 = Math.min(prev.x0, b.x0);
+          prev.x1 = Math.max(prev.x1, b.x1);
+          return;
+        }
+      }
+      bands.push({ y0: b.y0, y1: b.y1, x0: b.x0, x1: b.x1 });
+    });
+    const lines = bands.slice(0, 6);
+
+    // 3) 每行裁切放大成白底黑字识别图（字高约 120px，宽度上限 900px，控制耗时）
+    return lines.map(b => {
+      const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+      const pad = 24;
+      let scale = 120 / bh;
+      scale = Math.min(scale, 3.2);
+      if (bw * scale > 900) scale = 900 / bw;
+      const dw = Math.max(1, Math.round(bw * scale)), dh = Math.max(1, Math.round(bh * scale));
+      const out = document.createElement('canvas');
+      out.width = dw + pad * 2;
+      out.height = dh + pad * 2;
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#ffffff';
+      octx.fillRect(0, 0, out.width, out.height);
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      octx.drawImage(canvas, b.x0, b.y0, bw, bh, pad, pad, dw, dh);
+      // 略微加粗笔迹，提升识别率
+      octx.globalAlpha = 0.55;
+      octx.drawImage(canvas, b.x0, b.y0, bw, bh, pad + 1.4, pad, dw, dh);
+      octx.drawImage(canvas, b.x0, b.y0, bw, bh, pad, pad + 1.4, dw, dh);
+      octx.globalAlpha = 1;
+      return out;
+    });
   }
 
   function normalizeLetters(s) {
@@ -169,13 +207,19 @@
 
   async function tesseractRecognize(canvas) {
     if (!canvas) throw new Error('缺少手写画布');
-    const input = prepare(canvas); // 无笔迹时抛 EMPTY
+    const inputs = prepareLines(canvas); // 无笔迹时抛 EMPTY
     const w = await ensureWorker();
-    emit('正在识别', 0.2);
-    const { data } = await w.recognize(input);
-    const raw = (data && data.text) || '';
+    let raw = '', text = '', conf = null;
+    for (let i = 0; i < inputs.length; i++) {
+      emit(inputs.length > 1 ? '正在识别（第 ' + (i + 1) + '/' + inputs.length + ' 行）' : '正在识别', 0.2 + 0.6 * (i / inputs.length));
+      const { data } = await w.recognize(inputs[i]);
+      const t = (data && data.text) || '';
+      raw += t;
+      text += normalizeLetters(t);
+      if (i === 0) conf = data && data.confidence;
+    }
     emit('识别完成', 1);
-    return { engine: 'tesseract-offline', text: normalizeLetters(raw), raw, confidence: data && data.confidence };
+    return { engine: 'tesseract-offline', text, raw, confidence: conf, lines: inputs.length };
   }
 
   const handwriting = {
