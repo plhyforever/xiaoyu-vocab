@@ -16,3 +16,5 @@ Thumbs.db
 .vscode/
 _shot*
 .tmp*/
+_test_*.mjs
+_dbg*.mjs

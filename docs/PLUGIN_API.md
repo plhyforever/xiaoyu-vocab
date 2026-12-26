@@ -1,4 +1,4 @@
-# 小鱼背单词 · 插件 API 文档（v1.3.1）
+# 小鱼背单词 · 插件 API 文档（v1.3.2）
 
 > 作者：周奥央
 
@@ -64,7 +64,7 @@ XiaoYu.registerPlugin({
 | `get(key)` | 单项设置 |
 | `set(patch)` | 合并写入设置并触发 `onSettingsChanged` 钩子；若改了 `theme` / `bg*`，请紧接着调用 `api.app.rerender()` 或 `api.background.apply()` |
 
-默认设置项：`dailyNew`(20)、`dailyReviewLimit`(100)、`intervals`([1,2,4,7,15,30])、`shortSteps`([5,30] 分钟)、`surpriseRate`(15 %)、`shakyGraduate`(5 次)、`shakyBoost`(3 个)、`defaultMode`('card')、`shuffle`(false)、`autoSpeak`(false)、`showPhonetic`(true)、`theme`('light'|'dark'|'paper')、`bgOpacity`(100)、`cardOpacity`(100)、`bgBlur`(0)、`handLandscape`(true)、`handOCR`(true)、`reminderEnabled`(true)、`reminderTime`('20:00')。
+默认设置项：`dailyNew`(20)、`dailyReviewLimit`(100)、`intervals`([1,2,4,7,15,30])、`shortSteps`([5,30] 分钟)、`surpriseRate`(15 %)、`shakyGraduate`(5 次)、`shakyBoost`(3 个)、`defaultMode`('card')、`shuffle`(false)、`autoSpeak`(false)、`autoSpeakNew`(true)、`showPhonetic`(true)、`theme`('light'|'dark'|'paper')、`bgOpacity`(100)、`cardOpacity`(100)、`bgBlur`(0)、`handLandscape`(true)、`handOCR`(true)、`reminderEnabled`(true)、`reminderTime`('20:00')。
 
 ### api.words
 
@@ -76,7 +76,7 @@ XiaoYu.registerPlugin({
 | `addGroup(name)` / `renameGroup(id, name)` / `removeGroup(id)` | 新建 / 重命名 / 删除自定义词库（删除会一并清理其单词与进度） |
 | `setGroupEnabled(id, on)` | 启用 / 停用词库 |
 | `get(id)` | 按 id 取单词 |
-| `add({word, phonetic, pos, meaning, groupId})` | 新增自定义单词（不传 `groupId` 归入默认自定义词库），触发 `onWordsChanged` |
+| `add({word, phonetic, pos, meaning, groupId, type})` | 新增自定义单词（不传 `groupId` 归入默认自定义词库；英文含空格或 `type:'phrase'` 记为短语），触发 `onWordsChanged` |
 | `removeMany(ids)` / `moveMany(ids, groupId)` | 批量删除 / 移动自定义单词 |
 | `update(id, patch)` | 修改自定义单词（内置词不可改） |
 | `remove(id)` | 删除自定义单词 |
@@ -94,6 +94,8 @@ XiaoYu.registerPlugin({
 | `allRecords()` / `setAllRecords(map)` | 读写全部记忆记录 `{ [wordId]: record }` |
 | `rate(id, rating)` | 直接按三档（`'known'|'fuzzy'|'forgot'`）评分一次 |
 | `queue(opts)` | 构建队列：`opts.scope` 可为 `learn` / `review` / `dictation` / `shaky` / `all` |
+
+单词对象结构：`{ id, word, phonetic, pos, meaning, groupId, type:'word'|'phrase', source:'builtin'|'custom' }`。
 
 记忆记录结构：`{ stage, due:'YYYY-MM-DD', dueAt:时间戳|null, learning:bool, sp, shaky:bool, streak, first, reps, lapses, last, history:[{d, r}] }`（`first` 为首次学习日期，用于每日新词额度）。
 

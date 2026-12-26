@@ -1,11 +1,12 @@
 (function () {
   const XY = window.XY = window.XY || {};
   const ui = XY.ui;
-  const TITLES = { learn: '学习新词', review: '复习', dictation: '默写', shaky: '不熟词加练' };
+  const TITLES = { learn: '学习新词', review: '复习', dictation: '默写', shaky: '不熟词加练', cram: '总复习' };
   const MODES = [['card', '卡片记忆'], ['en2cn', '看英说中'], ['cn2en', '看中拼英'], ['hand', '手写默写']];
   const state = {
     kind: null,          // 'learn' | 'review' | 'dictation' | 'shaky'
     extraCount: null,    // 本轮额外学习的新词数量（“再学 10 个”）
+    cramWords: null,     // 总复习：由词库页随机抽取好的单词列表
     queue: [],
     idx: 0,
     revealed: false,
@@ -86,16 +87,68 @@
     }
   }
 
-  // ===== 答案校验（文字输入模式，逐字母完全一致才算对） =====
+  // ===== 答案校验 =====
   function normalize(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]/g, ''); }
+
+  // 「看英说中」中文释义候选：去词性标记、按义项拆分、展开括号（到(在)国外 → 到国外 / 在国外）
+  function cnVariants(meaning) {
+    const out = new Set();
+    const push = s => { const n = normalize(s); if (n) out.add(n); };
+    let text = String(meaning || '').toLowerCase()
+      .replace(/[a-z]{1,6}\s*[.．]\s*/g, ' ')
+      .replace(/[&＆]/g, ' ');
+    // 括号内的顿号/逗号先保护起来，避免义项拆分时把括号内容切断
+    text = text.replace(/[\(（]([^\)）]*)[\)）]/g, (m, c) => '(' + c.replace(/[;；,，、\/\s]+/g, '') + ')');
+    text.split(/[\s;；,，、\/]+/).filter(Boolean).forEach(seg => {
+      const parens = [];
+      const mark = '\u0001';
+      const masked = seg.replace(/[\(（]([^\)）]*)[\)）]/g, (m, c) => { parens.push(c); return mark; });
+      push(masked.split(mark).join(''));                          // 去掉括号内容：到国外 / 接受
+      push(masked.split(mark).join(parens.join('')));             // 保留括号内容：接受建议邀请等
+      if (parens.length === 1) {
+        const cn = normalize(parens[0]);
+        if (cn.length >= 1 && cn.length <= 2) {
+          const pos = masked.indexOf(mark);
+          if (pos > 0) push(masked.slice(0, pos - 1) + cn + masked.slice(pos + 1)); // 括号内容替换前一字：在国外
+        }
+      }
+    });
+    // 整句释义（去标点）也作为候选：如「在……上面 adv.在上面」→ 在上面在上面、「袋；包」→ 袋包
+    push(text);
+    return Array.from(out);
+  }
+  function isSubseq(short, long) {
+    if (!short) return false;
+    let i = 0;
+    for (const ch of long) {
+      if (ch === short[i]) i++;
+      if (i === short.length) return true;
+    }
+    return false;
+  }
+  // 中文作答判定：与任一义项相同、互为包含，或用户所写是某个义项按顺序的缩写（在……上面 写「在上」也算对）
+  function matchCnMeaning(word, val) {
+    const raw = normalize(val);
+    if (!raw) return false;
+    // 用户可能用「和 / 与 / 或 / 及」把几个义项连起来写（如「能力和才能」），去掉连词再比一次
+    const tries = [raw];
+    const joined = raw.replace(/[和与或及]/g, '');
+    if (joined && joined !== raw) tries.push(joined);
+    const variants = cnVariants(word.meaning);
+    for (const u of tries) {
+      for (const t of variants) {
+        if (t === u) return true;
+        if (u.length >= 2 && t.includes(u)) return true;
+        if (t.length >= 2 && u.length - t.length <= 1 && u.includes(t)) return true;
+        if (u.length >= 2 && isSubseq(u, t)) return true;
+      }
+    }
+    return false;
+  }
   function checkAnswer(word, text, mode) {
     const val = String(text || '').trim();
     if (!val) return false;
-    if (mode === 'en2cn') {
-      const cn = String(word.meaning || '').replace(/^[a-zA-Z./& ]+\./, '');
-      const parts = cn.split(/[;；]/).map(s => normalize(s)).filter(Boolean);
-      return parts.some(p => p.length >= 2 && normalize(val).includes(p)) || normalize(val) === normalize(cn);
-    }
+    if (mode === 'en2cn') return matchCnMeaning(word, val);
     if (mode === 'cn2en') {
       const raw = String(word.word || '');
       const target = normalize(raw.replace(/\(.*?\)/g, ''));
@@ -108,9 +161,15 @@
 
   function startSession() {
     const kind = state.kind || 'review';
-    const opts = { scope: kind };
-    if (kind === 'learn' && state.extraCount != null) opts.count = state.extraCount;
-    state.queue = XY.srs.buildQueue(opts);
+    if (kind === 'cram') {
+      // 总复习：使用词库页随机抽好的词表（不受到期时间与启用开关限制）
+      state.queue = (state.cramWords || []).slice();
+      XY.srs._surprise = new Set();
+    } else {
+      const opts = { scope: kind };
+      if (kind === 'learn' && state.extraCount != null) opts.count = state.extraCount;
+      state.queue = XY.srs.buildQueue(opts);
+    }
     state.idx = 0;
     state.revealed = false;
     state.sessionReviewed = 0;
@@ -165,6 +224,7 @@
     opts = opts || {};
     state.kind = TITLES[kind] ? kind : 'review';
     state.extraCount = opts.count != null ? opts.count : null;
+    state.cramWords = (state.kind === 'cram' && Array.isArray(opts.words)) ? opts.words.slice() : null;
     state.mode = null;
     state._spokenKey = null;
     state._skipRestart = true;
@@ -397,6 +457,11 @@
       actions.push({ id: 'to-learn', label: '去学习', cls: 'primary', fn: () => open('learn') });
       actions.push({ id: 'to-dictation', label: '去默写', cls: '', fn: () => open('dictation') });
       if (shaky) actions.push({ id: 'to-shaky', label: '加练不熟词', cls: '', fn: () => open('shaky') });
+    } else if (kind === 'cram') {
+      title = done ? '本轮总复习完成' : '没有可复习的单词';
+      desc = done ? '抽到的单词都过了一遍，可以回词库再抽一轮。' : '所选词库里没有单词。';
+      actions.push({ id: 'to-words', label: '返回词库', cls: 'primary', fn: () => XY.app.navigate('words') });
+      actions.push({ id: 'to-home', label: '返回首页', cls: '', fn: () => XY.app.navigate('home') });
     } else if (kind === 'dictation') {
       title = done ? '本轮默写完成' : '还没有可默写的单词';
       desc = done ? '可以随时再来一轮默写。' : '先学习或复习一些单词，再来默写。';
@@ -543,9 +608,12 @@
       ui.speak(String(word.word || '').replace(/\(.*?\)/g, '')).then(ok => { if (!ok) ui.toast('未找到可用的语音引擎'); });
     };
 
-    if (s.autoSpeak) {
+    // 自动朗读：遇到新词（英文可见时）按 autoSpeakNew；翻开卡片按 autoSpeak；拼写/默写模式不自动读，避免给出答案
+    if (s.autoSpeak || s.autoSpeakNew) {
       const key = word.id + ':' + mode + (mode === 'card' ? (state.revealed ? ':r' : '') : '');
-      const shouldSpeak = mode === 'en2cn' || (mode === 'card' && state.revealed);
+      let shouldSpeak = false;
+      if (mode === 'en2cn') shouldSpeak = !!(s.autoSpeak || s.autoSpeakNew);
+      else if (mode === 'card') shouldSpeak = state.revealed ? !!s.autoSpeak : !!s.autoSpeakNew;
       if (shouldSpeak && state._spokenKey !== key) {
         state._spokenKey = key;
         ui.speak(String(word.word || '').replace(/\(.*?\)/g, ''));
@@ -715,8 +783,11 @@
       if (state._orientApplied) { state._orientApplied = null; state.handOrient = null; orient('auto'); }
       state.recognizing = false;
       state.extraCount = null;
+      state.cramWords = null;
       state._skipRestart = false;
     },
-    sessionState: state
+    sessionState: state,
+    _checkAnswer: checkAnswer,
+    _matchCnMeaning: matchCnMeaning
   };
 })();

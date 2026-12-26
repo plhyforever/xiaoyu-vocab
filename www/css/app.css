@@ -243,3 +243,9 @@ details.sec .sec-body > h3 { margin-top: 0; }
 .judge-line { font-size: 14px; line-height: 1.5; }
 .judge-ans { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .hand-tools #next-btn { min-width: 104px; font-weight: 600; }
+
+/* ===== 词库总复习 ===== */
+.group-item .btn.sm { padding: 4px 8px; font-size: 12px; flex: none; }
+.group-name { overflow: hidden; }
+.group-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cram-groups { max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; padding: 2px 10px; }

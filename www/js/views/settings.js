@@ -108,6 +108,7 @@
       '</select></label>' +
       '<div class="switch-box">' +
       checkRow('s-shuffle', '顺序打乱', s.shuffle) +
+      checkRow('s-speak-new', '遇到新词自动朗读', s.autoSpeakNew !== false) +
       checkRow('s-speak', '翻开卡片自动发音', s.autoSpeak) +
       '</div>';
 
@@ -140,7 +141,7 @@
       section('remind', '提醒', remind) +
       pluginsCard +
       section('data', '数据', data) +
-      '<div class="about muted small">小鱼背单词 v1.3.1 · 作者：周奥央</div>';
+      '<div class="about muted small">小鱼背单词 v1.3.2 · 作者：周奥央</div>';
 
     container.innerHTML = html;
 
@@ -244,6 +245,8 @@
     shuffle.onchange = () => { XY.store.setSettings({ shuffle: shuffle.checked }); };
     const speakChk = document.getElementById('s-speak');
     speakChk.onchange = () => XY.store.setSettings({ autoSpeak: speakChk.checked });
+    const speakNewChk = document.getElementById('s-speak-new');
+    if (speakNewChk) speakNewChk.onchange = () => XY.store.setSettings({ autoSpeakNew: speakNewChk.checked });
 
     // —— 手写 ——
     const handLand = document.getElementById('s-hand-land');

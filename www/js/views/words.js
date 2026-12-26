@@ -3,6 +3,55 @@
   const ui = XY.ui;
   const state = { q: '', group: 'all', selectMode: false, selected: new Set(), limit: 60 };
 
+  // 总复习：选择词数与词库组，从所选词库中随机抽取单词进入复习
+  function openCramModal(defaultGroup) {
+    const groups = XY.store.getGroups();
+    const all = XY.store.getWords();
+    const counts = {};
+    all.forEach(w => { counts[w.groupId] = (counts[w.groupId] || 0) + 1; });
+    const total = all.length;
+    const defCount = defaultGroup === 'all' ? Math.min(20, total) : Math.min(20, counts[defaultGroup] || 20);
+    const bodyHtml = '<p class="muted small" style="margin-top:0">从所选词库中随机抽取单词复习，不受到期时间限制。</p>' +
+      '<label class="field">复习词数<input id="cram-count" type="number" inputmode="numeric" min="1" max="' + total + '" value="' + Math.max(1, defCount) + '"></label>' +
+      '<div class="field"><span>选择词库</span><div class="cram-groups">' +
+      groups.map(g => '<label class="check-row"><span>' + ui.esc(g.name) + ' <span class="muted small">' + (counts[g.id] || 0) + ' 词</span></span>' +
+        '<input type="checkbox" class="chk" data-cram-group="' + ui.esc(g.id) + '"' + ((defaultGroup === 'all' || defaultGroup === g.id) ? ' checked' : '') + '></label>').join('') +
+      '</div></div><div class="muted small" id="cram-avail"></div>';
+    const m = ui.modal({
+      title: '总复习',
+      body: bodyHtml,
+      actions: [
+        { label: '取消' },
+        { label: '开始复习', className: 'primary', onClick: (body) => {
+            const checked = Array.from(body.querySelectorAll('[data-cram-group]:checked')).map(cb => cb.dataset.cramGroup);
+            if (!checked.length) { ui.toast('至少选择一个词库'); return false; }
+            const ids = new Set(checked);
+            const pool = all.filter(w => ids.has(w.groupId));
+            if (!pool.length) { ui.toast('所选词库没有单词'); return false; }
+            let n = parseInt(body.querySelector('#cram-count').value, 10);
+            if (!isFinite(n) || n < 1) n = 1;
+            n = Math.min(n, pool.length);
+            for (let i = pool.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+            }
+            XY.app.openStudy('cram', { words: pool.slice(0, n) });
+        } }
+      ]
+    });
+    const body = m.body;
+    const cnt = body.querySelector('#cram-count');
+    const avail = body.querySelector('#cram-avail');
+    function refresh() {
+      const checked = Array.from(body.querySelectorAll('[data-cram-group]:checked')).map(cb => cb.dataset.cramGroup);
+      const sum = checked.reduce((a, id) => a + (counts[id] || 0), 0);
+      avail.textContent = checked.length ? ('已选 ' + checked.length + ' 个词库，共 ' + sum + ' 词可选') : '请至少选择一个词库';
+      cnt.max = String(Math.max(1, sum));
+    }
+    body.querySelectorAll('[data-cram-group]').forEach(cb => cb.onchange = refresh);
+    refresh();
+  }
+
   function render(container) {
     XY.app.setBack(null);
     const groups = XY.store.getGroups();
@@ -31,13 +80,15 @@
     // ===== 词库分组卡片 =====
     let html = '<div class="card"><div class="row between"><h2>词库分组</h2><span class="muted small">启用 ' + enabledCount + ' / ' + all.length + ' 词</span></div><div class="group-list">';
     html += '<div class="group-item' + (state.group === 'all' ? ' active' : '') + '">' +
-      '<button class="group-name" data-filter="all"><strong>全部</strong><span class="muted small">' + all.length + ' 词</span></button></div>';
+      '<button class="group-name" data-filter="all"><strong>全部</strong><span class="muted small">' + all.length + ' 词</span></button>' +
+      '<span class="row" style="gap:6px"><button class="btn sm" data-cram="all">总复习</button></span></div>';
     groups.forEach(g => {
       const n = counts[g.id] || 0;
       html += '<div class="group-item' + (state.group === g.id ? ' active' : '') + '">' +
         '<button class="group-name" data-filter="' + ui.esc(g.id) + '"><strong>' + ui.esc(g.name) + '</strong>' +
         '<span class="muted small">' + n + ' 词' + (g.builtin ? ' · 内置' : '') + '</span></button>' +
         '<span class="row" style="gap:4px">' +
+        '<button class="btn sm" data-cram="' + ui.esc(g.id) + '">总复习</button>' +
         (g.builtin ? '' : '<button class="icon-btn" data-rename="' + ui.esc(g.id) + '" title="改名">✎</button>' +
           '<button class="icon-btn" data-delgroup="' + ui.esc(g.id) + '" title="删除">🗑</button>') +
         '<label class="switch" title="启用后参与学习、复习与默写"><input type="checkbox" data-toggle="' + ui.esc(g.id) + '"' + (g.enabled !== false ? ' checked' : '') + '><i></i></label>' +
@@ -80,7 +131,7 @@
       const selectable = w.source === 'custom';
       html += '<div class="word-item' + (selecting ? ' selecting' : '') + (selecting && checked ? ' checked' : '') + '"' + (selecting ? ' data-row="' + ui.esc(w.id) + '"' : '') + '>' +
         (selecting ? '<input type="checkbox" class="chk" data-sel="' + ui.esc(w.id) + '"' + (checked ? ' checked' : '') + (selectable ? '' : ' disabled') + '>' : '') +
-        '<div class="word-item-main"><div class="en">' + ui.esc(w.word) + (w.phonetic ? ' <span class="muted small">/' + ui.esc(w.phonetic) + '/</span>' : '') + '</div>' +
+        '<div class="word-item-main"><div class="en">' + ui.esc(w.word) + (w.type === 'phrase' ? ' <span class="chip">短语</span>' : '') + (w.phonetic ? ' <span class="muted small">/' + ui.esc(w.phonetic) + '/</span>' : '') + '</div>' +
         '<div class="cn">' + ui.esc(w.meaning) + '</div>' +
         (state.group === 'all' && g ? '<div class="cn" style="opacity:.7">' + ui.esc(g.name) + '</div>' : '') + '</div>' +
         '<div class="row" style="gap:6px"><span class="chip">' + status + '</span>' +
@@ -103,6 +154,7 @@
       if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     };
     container.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { state.group = b.dataset.filter; state.limit = 60; XY.app.render(); });
+    container.querySelectorAll('[data-cram]').forEach(b => b.onclick = () => openCramModal(b.dataset.cram));
     container.querySelectorAll('[data-toggle]').forEach(cb => cb.onchange = () => {
       XY.store.setGroupEnabled(cb.dataset.toggle, cb.checked);
       XY.app.render();

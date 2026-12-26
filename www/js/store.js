@@ -9,7 +9,8 @@
     algorithm: 'ebbinghaus',
     defaultMode: 'card',
     shuffle: false,
-    autoSpeak: false,
+    autoSpeak: false,     // 翻开卡片 / 显示英文时自动发音
+    autoSpeakNew: true,   // 每遇到一个新单词（卡片出现、英文可见时）自动朗读
     showPhonetic: true,
     theme: 'light',
     // 自定义背景（图片本体存在独立键 bgImage 中，不放进 settings，避免每次保存设置都重写大字符串）
@@ -174,6 +175,7 @@
         pos: w.pos || '',
         meaning: w.meaning || '',
         groupId: BUILTIN_GROUP_ID,
+        type: 'word',
         source: 'builtin'
       }));
       return this.builtinWords;
@@ -201,6 +203,7 @@
         pos: String(obj.pos || '').trim(),
         meaning: String(obj.meaning || '').trim(),
         groupId,
+        type: (obj.type === 'phrase' || /\s/.test(String(obj.word || '').trim())) ? 'phrase' : 'word',
         source: 'custom'
       };
       if (!w.word || !w.meaning) throw new Error('英文和中文释义不能为空');
@@ -215,6 +218,7 @@
       if (!w) throw new Error('只能修改自定义词库中的单词');
       if (patch.groupId && !this.getGroup(patch.groupId)) throw new Error('目标词库不存在');
       Object.assign(w, patch);
+      if (patch.word !== undefined && patch.type === undefined) w.type = /\s/.test(String(w.word || '').trim()) ? 'phrase' : 'word';
       this.set('customWords', list);
       XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'update', word: w });
       return w;
@@ -267,7 +271,8 @@
           word: o.word || o.en || '',
           phonetic: o.phonetic || o.ipa || '',
           pos: o.pos || '',
-          meaning: o.meaning || o.cn || o.translation || ''
+          meaning: o.meaning || o.cn || o.translation || '',
+          type: o.type || ''
         })).filter(o => o.word && o.meaning);
       }
       const out = [];
@@ -275,11 +280,16 @@
         line = line.trim();
         if (!line || /^(word|单词|en|english)[,\t|]/i.test(line)) return;
         let parts = line.split(/\t|\||,|，|\s{2,}/).map(s => s.trim()).filter(Boolean);
-        if (parts.length < 2) parts = line.split(/\s+/);
+        if (parts.length < 2) {
+          // 支持短语：英文部分（可含空格）+ 空白 + 中文释义，如 "look after 照顾"
+          const m = /^([A-Za-z][A-Za-z'’\-\. ]*?)\s+([\u4e00-\u9fa5（(【\[].*)$/.exec(line);
+          if (m) parts = [m[1].trim(), m[2].trim()];
+          else parts = line.split(/\s+/);
+        }
         if (parts.length < 2) return;
         const word = parts[0];
         const meaning = parts.slice(1).join(' ');
-        out.push({ word, meaning, phonetic: '', pos: '' });
+        out.push({ word, meaning, phonetic: '', pos: '', type: /\s/.test(word) ? 'phrase' : 'word' });
       });
       return out;
     },
