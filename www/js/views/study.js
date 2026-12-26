@@ -20,7 +20,7 @@
     recogStatus: '',
     recogResult: null,
     judge: null,         // 手写/语音判分结果 { ok, got, target, rating, type }；展示判定并等待点「下一词」
-    voice: { listening: false, status: '', text: '', raw: '' }, // 语音拼写状态
+    voice: { listening: false, status: '', text: '', raw: '', level: 0, error: '' }, // 语音拼写状态
     mode: null,          // 本轮手动选择的模式（null = 用设置里的默认模式）
     handOrient: null,    // 'landscape' | 'portrait'
     _orientApplied: null,
@@ -182,7 +182,7 @@
   }
   function resetVoiceState() {
     if (XY.voice && state.voice && state.voice.listening) XY.voice.cancel();
-    state.voice = { listening: false, status: '', text: '', raw: '' };
+    state.voice = { listening: false, status: '', text: '', raw: '', level: 0, error: '' };
   }
   function resetHandState() {
     state.strokes = [];
@@ -440,14 +440,31 @@
 
   function voiceErrText(code) {
     const map = {
+      // 原生 Android 语音识别错误码
+      'network': '系统语音识别服务连不上（语音服务需要联网，或设备缺少离线英语语音包）',
+      'network_timeout': '系统语音识别服务连接超时',
+      'server': '系统语音识别服务返回错误，可能无法连接语音服务',
+      'server_disconnected': '系统语音识别服务连接中断',
+      'too_many_requests': '语音识别请求过于频繁，请稍后再试',
+      'audio': '麦克风录音失败，可能被其他应用占用',
+      'client': '系统语音识别服务异常',
+      'no_match': '没有识别出字母，请靠近麦克风、一个字母一个字母读清楚些',
+      'speech_timeout': '没有听到声音，请靠近麦克风再试一次',
+      'busy': '语音识别服务正忙，请稍后再试',
+      'permission': '没有麦克风权限，请在系统设置中允许本应用录音',
+      'language_not_supported': '设备的语音服务不支持英语（en-US）识别',
+      'language_unavailable': '设备缺少英语语音包，请在系统语音设置中下载英语（美国）语音后重试',
+      'start_failed': '语音识别启动失败',
+      'unavailable': '当前设备没有可用的语音识别服务',
+      // 浏览器 Web Speech 错误码
       'no-speech': '没有听到声音，请再试一次',
       'audio-capture': '没有检测到麦克风',
       'not-allowed': '没有麦克风权限，请在系统设置中允许本应用录音',
       'service-not-allowed': '语音识别服务不可用',
-      'network': '语音识别服务连接失败，请检查系统语音服务或改用「手写默写」',
       'language-not-supported': '设备语音服务不支持英语识别'
     };
-    return map[code] || ('语音识别出错：' + code);
+    const text = map[code] || '语音识别出错';
+    return text + '〔' + code + '〕';
   }
 
   function voiceResultHTML(word) {
@@ -468,8 +485,13 @@
     if (v.listening) {
       const p = XY.voice ? XY.voice.parseSpelled(v.text) : { letters: '' };
       return '<div class="voice-listening"><span class="mic-dot"></span>正在听…</div>' +
+        '<div class="mic-meter"><i id="mic-bar" style="width:' + Math.round(Number(v.level || 0)) + '%"></i></div>' +
         (p.letters ? '<div class="voice-letters">' + ui.esc(p.letters.split('').join(' ')) + '</div>' : '') +
         '<div class="muted small">一个字母一个字母地读，读完停顿一下或点上方按钮</div>';
+    }
+    if (v.error) {
+      return '<div class="voice-error">' + ui.esc(v.error) + '</div>' +
+        '<div class="muted small">可点下方「手写默写」切换模式，或再点一次重试</div>';
     }
     if (v.text) {
       const p = XY.voice ? XY.voice.parseSpelled(v.text) : { letters: '' };
@@ -518,7 +540,7 @@
       state.recogStatus = '';
       state.revealed = false;
       state.strokes = [];
-      state.voice = { listening: false, status: '', text: '', raw: '' };
+      state.voice = { listening: false, status: '', text: '', raw: '', level: 0, error: '' };
       XY.app.render();
     };
   }
@@ -834,7 +856,7 @@
         state.revealed = false;
         state.judge = null;
         state.recogResult = null;
-        state.voice = { listening: false, status: '', text: '', raw: '' };
+        state.voice = { listening: false, status: '', text: '', raw: '', level: 0, error: '' };
         XY.app.render();
       };
 
@@ -855,13 +877,13 @@
       if (voiceBtn) voiceBtn.onclick = async () => {
         if (state.voice.listening) { XY.voice.stop(); return; }
         if (!XY.voice || !XY.voice.available()) {
-          state.voice = { listening: false, status: '当前设备没有可用的语音识别服务，请改用「手写默写」', text: '', raw: '' };
+          state.voice = { listening: false, status: '', text: '', raw: '', level: 0, error: '当前设备没有可用的语音识别服务' };
           XY.app.render();
           return;
         }
         const targetWord = word;
         state.revealed = false;
-        state.voice = { listening: true, status: '请开始一个字母一个字母地读…', text: '', raw: '' };
+        state.voice = { listening: true, status: '请开始一个字母一个字母地读…', text: '', raw: '', level: 0, error: '' };
         updateVoiceDom();
         const res = await XY.voice.start({
           onPartial: (text) => {
@@ -869,12 +891,26 @@
             state.voice.text = text; state.voice.raw = text;
             updateVoiceDom();
           },
+          onStatus: (msg) => {
+            if (state.queue[state.idx] !== targetWord || !state.voice.listening) return;
+            state.voice.status = msg || '';
+            const st = document.getElementById('voice-status');
+            if (st) st.textContent = state.voice.status || '例如：a - c - r - o - s - s';
+          },
+          onLevel: (lv) => {
+            if (state.queue[state.idx] !== targetWord || !state.voice.listening) return;
+            state.voice.level = lv;
+            const bar = document.getElementById('mic-bar');
+            if (bar) bar.style.width = lv + '%';
+          },
           onEnd: (text, err) => {
             if (state.queue[state.idx] !== targetWord) return;
             state.voice.listening = false;
+            state.voice.level = 0;
             if (err) {
-              state.voice.status = voiceErrText(err);
+              state.voice.status = '';
               state.voice.text = '';
+              state.voice.error = voiceErrText(err);
               XY.app.render();
               return;
             }
@@ -894,9 +930,11 @@
         });
         if (!res.ok) {
           state.voice = {
-            listening: false, text: '', raw: '',
-            status: res.error === 'perm' ? '没有麦克风权限，请在系统设置中允许本应用录音'
-              : (res.error === 'unavailable' ? '当前设备没有可用的语音识别服务，请改用「手写默写」' : ('语音识别启动失败：' + res.error))
+            listening: false, text: '', raw: '', level: 0,
+            status: '',
+            error: res.error === 'perm' ? '没有麦克风权限，请在系统设置中允许本应用录音'
+              : (res.error === 'unavailable' ? '当前设备没有可用的语音识别服务，请改用「手写默写」'
+                : voiceErrText(res.error))
           };
           XY.app.render();
           return;
@@ -907,7 +945,7 @@
       if (showAnsV) showAnsV.onclick = () => {
         if (XY.voice && state.voice.listening) XY.voice.cancel();
         state.revealed = true;
-        state.voice = { listening: false, status: '', text: '', raw: '' };
+        state.voice = { listening: false, status: '', text: '', raw: '', level: 0, error: '' };
         XY.app.render();
       };
       const switchHand = document.getElementById('switch-hand-btn');
@@ -916,7 +954,7 @@
         state.mode = 'hand';
         state.revealed = false;
         state.judge = null;
-        state.voice = { listening: false, status: '', text: '', raw: '' };
+        state.voice = { listening: false, status: '', text: '', raw: '', level: 0, error: '' };
         XY.app.render();
       };
       const giveupV = document.getElementById('giveup-btn');

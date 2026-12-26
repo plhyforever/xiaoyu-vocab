@@ -18,3 +18,5 @@ _shot*
 .tmp*/
 _test_*.mjs
 _dbg*.mjs
+_cred.py
+_gh_api_push.py

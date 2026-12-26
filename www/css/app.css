@@ -264,3 +264,6 @@ details.sec .sec-body > h3 { margin-top: 0; }
 .voice-listening { font-size: 13px; color: var(--accent); }
 .mic-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 6px; animation: micpulse 1s infinite; }
 @keyframes micpulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.mic-meter { width: 100%; max-width: 240px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 2px auto 4px; }
+.mic-meter > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .08s linear; }
+.voice-error { width: 100%; padding: 10px 12px; border-radius: 12px; background: rgba(220, 38, 38, .08); color: var(--danger); font-size: 14px; line-height: 1.5; word-break: break-word; }
