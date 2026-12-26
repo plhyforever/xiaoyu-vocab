@@ -267,3 +267,4 @@ details.sec .sec-body > h3 { margin-top: 0; }
 .mic-meter { width: 100%; max-width: 240px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin: 2px auto 4px; }
 .mic-meter > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .08s linear; }
 .voice-error { width: 100%; padding: 10px 12px; border-radius: 12px; background: rgba(220, 38, 38, .08); color: var(--danger); font-size: 14px; line-height: 1.5; word-break: break-word; }
+.voice-diag { width: 100%; font-size: 11px; line-height: 1.55; color: var(--muted); word-break: break-all; text-align: left; }

@@ -60,7 +60,7 @@
   }
 
   // 结束当前一次收音（幂等）：清理监听与原生识别器，再回调页面
-  function endSession(text, err) {
+  function endSession(text, err, info) {
     if (!active) return;
     active = false;
     clearTimeout(endTimer);
@@ -69,7 +69,37 @@
     clearNativeListeners();
     if (nativeMode) { nativeMode = false; cancelNative(); }
     if (webRec) { webRec = null; }
-    if (cb) { try { cb(text || '', err || null); } catch (e) { console.warn('[voice] onEnd', e); } }
+    if (cb) { try { cb(text || '', err || null, info || null); } catch (e) { console.warn('[voice] onEnd', e); } }
+  }
+
+  // 系统语音识别服务的可读名称
+  function shortEngine(engine) {
+    const s = String(engine || '');
+    if (!s) return '未知';
+    if (/google/i.test(s)) return 'Google 语音服务';
+    if (/speechassist|heytap|coloros|breeno|oplus/i.test(s)) return 'OPPO/一加系统语音服务';
+    if (/miui|xiaomi|mibrain|aicore/i.test(s)) return '小米语音服务';
+    if (/iflytek|xunfei/i.test(s)) return '讯飞语音';
+    if (/baidu/i.test(s)) return '百度语音';
+    if (/honor|huawei|hispeech/i.test(s)) return '华为语音服务';
+    if (/vivo|jovi|bbk/i.test(s)) return 'vivo 语音服务';
+    if (/samsung|bixby/i.test(s)) return '三星语音服务';
+    const parts = s.split('/');
+    return parts[parts.length - 1] || s;
+  }
+
+  // 诊断信息拼成一行（错误卡片与设置页共用）
+  function diagText(info) {
+    if (!info) return '';
+    const parts = [];
+    if (info.engine !== undefined) parts.push('引擎 ' + shortEngine(info.engine));
+    if (info.onDevice !== undefined) parts.push('离线识别' + (info.onDevice ? '可用' : '不支持'));
+    if (info.heard !== undefined) parts.push('语音引擎' + (info.heard ? '收到了声音' : '没有收到声音'));
+    if (typeof info.micDb === 'number' && info.micDb !== -2) {
+      parts.push(info.micDb === -1 ? '麦克风自检失败' : '麦克风电平 ' + info.micDb + 'dB' + (info.micDb > -45 ? '（有声音）' : '（近乎无声）'));
+    }
+    if (info.trace) parts.push('过程 ' + info.trace);
+    return parts.join(' ｜ ');
   }
 
   // 把识别到的文本解析成字母序列：支持单个字母（a c r o s s）与字母读音词（see= C, are= R, oh= O, double u= W）
@@ -123,20 +153,26 @@
     };
     const onError = d => {
       if (!active) return;
-      endSession('', (d && d.code) || 'error');
+      endSession('', (d && d.code) || 'error', d);
     };
     const onState = d => {
       if (!active) return;
       const st = d && d.status;
       if (st === 'endOfSpeech') {
-        // 说完后等最终结果；超过 900ms 还没来就用已听到的内容收尾
+        // 说完后等最终结果；超过 1800ms 还没来就用已听到的内容收尾
         clearTimeout(endTimer);
         endTimer = setTimeout(() => {
           if (!active) return;
           endSession(lastText, lastText ? null : 'speech_timeout');
-        }, 900);
-      } else if (st === 'retry') {
-        if (handlers.onStatus) handlers.onStatus(d && d.onDevice ? '改用离线识别重试…' : '重试中…');
+        }, 1800);
+      } else if (st === 'retry' || st === 'retryFresh') {
+        if (handlers.onStatus) {
+          const which = d && d.onDevice ? '离线识别' : '标准识别';
+          let msg = '重试中…';
+          if (st === 'retry' && d && d.attempt && d.total) msg = '切换' + which + '重试（' + d.attempt + '/' + d.total + '）…';
+          else if (st === 'retryFresh') msg = '识别服务未响应，重新启动中…';
+          handlers.onStatus(msg);
+        }
       } else if (st === 'speech') {
         if (handlers.onStatus) handlers.onStatus('正在听…一个字母一个字母读');
       } else if (st === 'ready') {
@@ -237,6 +273,13 @@
   const voice = {
     available,
     parseSpelled,
+    diagText,
+    shortEngine,
+    async diagnostics() {
+      const plugin = getNative();
+      if (!plugin || typeof plugin.getDiagnostics !== 'function') return null;
+      try { return await plugin.getDiagnostics(); } catch (e) { return null; }
+    },
     async start(h) {
       h = h || {};
       const plugin = getNative();

@@ -117,7 +117,8 @@
       checkRow('s-hand-land', '进入手写时自动横屏', s.handLandscape) +
       checkRow('s-hand-ocr', '手写后自动识别', s.handOCR) +
       '</div>' +
-      '<div class="muted small">默写时看中文手写英文，识别后直接判对错；手写界面可随时切换横屏 / 竖屏。</div>';
+      '<div class="muted small">默写时看中文手写英文，识别后直接判对错；手写界面可随时切换横屏 / 竖屏。</div>' +
+      '<div class="muted small" id="voice-diag-line" style="margin-top:8px">语音拼写：检测系统语音识别引擎…</div>';
 
     // 4) 提醒
     const remind = checkRow('s-remind', '每日定时提醒', s.reminderEnabled) +
@@ -141,7 +142,7 @@
       section('remind', '提醒', remind) +
       pluginsCard +
       section('data', '数据', data) +
-      '<div class="about muted small">小鱼背单词 v1.3.5 · 作者：周奥央</div>';
+      '<div class="about muted small">小鱼背单词 v1.3.6 · 作者：周奥央</div>';
 
     container.innerHTML = html;
 
@@ -253,6 +254,15 @@
     handLand.onchange = () => XY.store.setSettings({ handLandscape: handLand.checked });
     const handOcr = document.getElementById('s-hand-ocr');
     handOcr.onchange = () => XY.store.setSettings({ handOCR: handOcr.checked });
+
+    // —— 语音识别诊断（仅展示系统语音服务信息） ——
+    const vd = document.getElementById('voice-diag-line');
+    if (vd && XY.voice && typeof XY.voice.diagnostics === 'function') {
+      XY.voice.diagnostics().then(d => {
+        if (d) vd.textContent = '语音拼写：' + XY.voice.diagText(d);
+        else vd.textContent = '语音拼写：浏览器预览模式（安卓端使用系统语音识别）';
+      }).catch(() => { vd.textContent = ''; });
+    }
 
     // —— 提醒 ——
     document.getElementById('remind-apply').onclick = async () => {
