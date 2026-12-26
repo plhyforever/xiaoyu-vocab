@@ -95,6 +95,7 @@ function parseWordTable(md) {
 async function ensureWords() {
   const destRoot = path.join(root, 'data/words-1600.json');
   const destWww = path.join(root, 'www/data/words-1600.json');
+  fs.mkdirSync(path.dirname(destRoot), { recursive: true });
   fs.mkdirSync(path.dirname(destWww), { recursive: true });
   if (!fs.existsSync(destRoot) || fs.statSync(destRoot).size < 50000) {
     const rel = encodeURIComponent('深圳中考英语词汇表.md');
