@@ -1,10 +1,11 @@
 // 小鱼背单词 · 原生语音识别插件（XySpeech）
 // 目的：给「语音拼写」提供可靠的 Android SpeechRecognizer 封装
 // 1) start() 立即返回，之后所有状态通过事件回传：state / rms / partial / result / error
-// 2) 错误不再被吞掉：onError 一定转成 error 事件（含错误码与诊断信息）
-// 3) 自动轮换引擎：标准引擎(听写模式) → 离线引擎(若设备支持) → 标准引擎(普通模式)，任一成功即用
+// 2) 错误不再被吞掉：onError、无就绪、无声音、说完无结果都会有明确的 error 事件（含错误码与诊断信息）
+// 3) 自动轮换引擎：标准引擎(听写模式) → 离线引擎(若设备支持) / 标准引擎(普通模式)，任一成功即用
 // 4) 偶发 CLIENT/BUSY 换一个全新识别器重试一次；已收到部分结果后遇到 NO_MATCH/SPEECH_TIMEOUT/CLIENT 按正常结束处理
-// 5) 诊断：记录事件轨迹、是否检测到说话/麦克风电平峰值、系统语音识别服务包名
+// 5) 稳重收尾：不抢跑引擎的 onResults（说完后最多等 6 秒；就绪后 8.5 秒无声音才判超时；5 秒未就绪判无响应）
+// 6) 诊断：事件轨迹、是否检测到说话/麦克风电平峰值、系统语音识别服务包名、麦克风自测电平
 package com.xiaoyu.vocab;
 
 import android.Manifest;
@@ -50,6 +51,7 @@ public class XySpeechPlugin extends Plugin {
     private SpeechRecognizer recognizer;
     private boolean listening = false;
     private long session = 0;
+    private long genCounter = 0;
 
     private String language = "en-US";
     private boolean partialResults = true;
@@ -69,6 +71,12 @@ public class XySpeechPlugin extends Plugin {
     private int lastMicDb = -2; // -2 未自检；-1 自检失败；其余为 dBFS（-90..0）
 
     private String trace = "";
+
+    // 每次尝试（attempt）的状态
+    private boolean attemptFinished = true;
+    private boolean readySeen = false;
+    private boolean attemptHeard = false;
+    private boolean partialTraced = false;
 
     @PluginMethod
     public void isAvailable(PluginCall call) {
@@ -94,6 +102,7 @@ public class XySpeechPlugin extends Plugin {
         ret.put("trace", trace);
         ret.put("heard", speechDetected || rmsPeak >= 12);
         ret.put("peak", rmsPeak);
+        ret.put("micDb", lastMicDb);
         call.resolve(ret);
     }
 
@@ -116,6 +125,10 @@ public class XySpeechPlugin extends Plugin {
         rmsCount = 0;
         lastMicDb = -2;
         trace = "";
+        attemptFinished = true;
+        readySeen = false;
+        attemptHeard = false;
+        partialTraced = false;
 
         plan.clear();
         plan.add(MODE_STD_DICTATION);
@@ -136,6 +149,7 @@ public class XySpeechPlugin extends Plugin {
                 boolean ok = createAndStart(sid, plan.get(attemptIndex));
                 resolveStarted(call, ok);
                 if (!ok) {
+                    attemptFinished = true;
                     traceAdd("start_failed");
                     emit(sid, "error", errObj("start_failed", -1, "create speech recognizer failed"));
                     emit(sid, "state", stateObj("ended", usingOnDevice));
@@ -174,6 +188,7 @@ public class XySpeechPlugin extends Plugin {
     public void cancel(final PluginCall call) {
         session++;
         listening = false;
+        attemptFinished = true;
         main.post(this::destroyRecognizer);
         call.resolve();
     }
@@ -182,8 +197,13 @@ public class XySpeechPlugin extends Plugin {
     protected void handleOnDestroy() {
         session++;
         listening = false;
+        attemptFinished = true;
         destroyRecognizer();
         super.handleOnDestroy();
+    }
+
+    private boolean alive(long sid, long g) {
+        return sid == session && g == genCounter;
     }
 
     private boolean safeStandard() {
@@ -206,7 +226,10 @@ public class XySpeechPlugin extends Plugin {
 
     private String queryEngine() {
         try {
-            String svc = Settings.Secure.getString(getContext().getContentResolver(), "voice_recognition_service");
+            String svc = Settings.Secure.getString(
+                getContext().getContentResolver(),
+                "voice_recognition_service"
+            );
             if (svc != null && !svc.isEmpty()) return svc;
         } catch (Throwable t) {
             // ignore
@@ -244,8 +267,19 @@ public class XySpeechPlugin extends Plugin {
         }
     }
 
+    private static String modeName(int mode) {
+        if (mode == MODE_ON_DEVICE) return "onDevice";
+        if (mode == MODE_STD_PLAIN) return "std-plain";
+        return "std";
+    }
+
     private boolean createAndStart(long sid, int mode) {
         boolean onDevice = mode == MODE_ON_DEVICE;
+        final long g = ++genCounter;
+        attemptFinished = false;
+        readySeen = false;
+        attemptHeard = false;
+        partialTraced = false;
         try {
             SpeechRecognizer r;
             if (onDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -256,7 +290,7 @@ public class XySpeechPlugin extends Plugin {
             }
             usingOnDevice = onDevice;
             recognizer = r;
-            r.setRecognitionListener(new Listener(sid));
+            r.setRecognitionListener(new Listener(sid, g));
 
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -272,8 +306,18 @@ public class XySpeechPlugin extends Plugin {
             listening = true;
             lastRmsTime = 0;
             rmsCount = 0;
-            traceAdd(onDevice ? "started:onDevice" : mode == MODE_STD_DICTATION ? "started:std" : "started:std-plain");
+            traceAdd("started:" + (onDevice ? "onDevice" : modeName(mode)));
             emit(sid, "state", stateObj("started", onDevice));
+
+            // 兜底 A：5 秒内引擎没有就绪 → 认为该引擎无响应
+            main.postDelayed(
+                () -> {
+                    if (alive(sid, g) && !attemptFinished && !readySeen) {
+                        failAttempt(sid, "no_ready", -1, "speech engine not ready in 5s");
+                    }
+                },
+                5000
+            );
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "createAndStart failed mode=" + mode, t);
@@ -292,6 +336,7 @@ public class XySpeechPlugin extends Plugin {
             () -> {
                 if (sid != session) return;
                 if (!createAndStart(sid, mode)) {
+                    attemptFinished = true;
                     traceAdd("start_failed");
                     emit(sid, "error", errObj("start_failed", -1, "create speech recognizer failed"));
                     emit(sid, "state", stateObj("ended", usingOnDevice));
@@ -328,8 +373,8 @@ public class XySpeechPlugin extends Plugin {
         );
     }
 
-    private void handleError(final long sid, int error) {
-        if (sid != session) return;
+    private void handleError(long sid, long g, int error) {
+        if (!alive(sid, g)) return;
         boolean hadPartial = lastPartial != null && !lastPartial.isEmpty();
 
         // 已有部分拼读结果时，把 NO_MATCH / SPEECH_TIMEOUT / CLIENT 视为正常结束
@@ -339,6 +384,7 @@ public class XySpeechPlugin extends Plugin {
                 error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
                 error == SpeechRecognizer.ERROR_CLIENT)
         ) {
+            attemptFinished = true;
             traceAdd("result");
             listening = false;
             emit(sid, "result", resultObj(lastPartial, usingOnDevice));
@@ -351,60 +397,65 @@ public class XySpeechPlugin extends Plugin {
         boolean transientErr = error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY;
         if (transientErr && !retriedFresh) {
             retriedFresh = true;
-            traceAdd("retry:fresh");
+            attemptFinished = true;
             listening = false;
+            traceAdd("retry:fresh");
             emit(sid, "state", stateObj("retryFresh", usingOnDevice));
             destroyRecognizer();
             attemptAsync(sid, plan.get(attemptIndex), 240);
             return;
         }
 
-        traceAdd("error:" + errCode(error));
+        failAttempt(sid, errCode(error), error, "android speech error " + error);
+    }
 
-        // 2) 还有备选引擎：自动轮换（标准听写模式 → 离线引擎 / 标准普通模式）
+    // 当前这次尝试失败：有备选引擎就自动轮换，否则带诊断回传错误
+    private void failAttempt(final long sid, String code, int androidCode, String msg) {
+        if (sid != session || attemptFinished) return;
+        attemptFinished = true;
+        listening = false;
+        destroyRecognizer();
+        traceAdd("error:" + code);
+
         if (attemptIndex + 1 < plan.size()) {
             attemptIndex++;
             retriedFresh = false;
             final int next = plan.get(attemptIndex);
-            listening = false;
-            traceAdd("retry:" + (next == MODE_ON_DEVICE ? "onDevice" : next == MODE_STD_PLAIN ? "std-plain" : "std"));
+            traceAdd("retry:" + modeName(next));
             JSObject st = stateObj("retry", next == MODE_ON_DEVICE);
             st.put("attempt", attemptIndex + 1);
             st.put("total", plan.size());
             emit(sid, "state", st);
-            destroyRecognizer();
             attemptAsync(sid, next, 240);
             return;
         }
 
-        // 3) 所有引擎都失败：回传错误 + 诊断信息；若全程没检测到声音，再自测一次麦克风
-        listening = false;
-        destroyRecognizer();
-        final String code = errCode(error);
-        final int aCode = error;
-        final String msg = "android speech error " + error;
+        // 所有引擎都失败：若全程没检测到声音，用 AudioRecord 自测一次麦克风电平再回传
         if (!speechDetected && rmsPeak < 12) {
             micTestAsync(
                 db -> {
                     if (sid != session) return;
                     lastMicDb = db;
-                    emit(sid, "error", errObj(code, aCode, msg));
-                    emit(sid, "state", stateObj("ended", usingOnDevice));
+                    emitFinalError(sid, code, androidCode, msg);
                 }
             );
         } else {
             lastMicDb = -2;
-            emit(sid, "error", errObj(code, aCode, msg));
-            emit(sid, "state", stateObj("ended", usingOnDevice));
-            destroyLater(sid);
+            emitFinalError(sid, code, androidCode, msg);
         }
+    }
+
+    private void emitFinalError(long sid, String code, int androidCode, String msg) {
+        emit(sid, "error", errObj(code, androidCode, msg));
+        emit(sid, "state", stateObj("ended", usingOnDevice));
+        destroyLater(sid);
     }
 
     private interface LevelCb {
         void onLevel(int db);
     }
 
-    // 用 AudioRecord 直接录 0.7 秒估算麦克风电平，判断是“麦克风本身没声音”还是“系统语音服务没接收声音”
+    // 直接录 0.7 秒估算麦克风电平，区分“麦克风没声音”与“系统语音服务没接收声音”
     private void micTestAsync(final LevelCb cb) {
         Thread th = new Thread(
             () -> {
@@ -484,31 +535,45 @@ public class XySpeechPlugin extends Plugin {
     private class Listener implements RecognitionListener {
 
         private final long sid;
+        private final long g;
 
-        Listener(long sid) {
+        Listener(long sid, long g) {
             this.sid = sid;
+            this.g = g;
         }
 
         @Override
         public void onReadyForSpeech(Bundle params) {
-            if (sid != session) return;
+            if (!alive(sid, g)) return;
+            readySeen = true;
             traceAdd("ready");
             emit(sid, "state", stateObj("ready", usingOnDevice));
+
+            // 兜底 B：就绪后 8.5 秒仍没听到任何说话/部分结果 → 判无声音
+            main.postDelayed(
+                () -> {
+                    if (alive(sid, g) && !attemptFinished && !attemptHeard && lastPartial.isEmpty()) {
+                        failAttempt(sid, "speech_timeout", 6, "no speech detected in 8.5s");
+                    }
+                },
+                8500
+            );
         }
 
         @Override
         public void onBeginningOfSpeech() {
-            if (sid != session) return;
+            if (!alive(sid, g)) return;
             speechDetected = true;
+            attemptHeard = true;
             traceAdd("speech");
             emit(sid, "state", stateObj("speech", usingOnDevice));
         }
 
         @Override
         public void onRmsChanged(float rmsdB) {
-            if (sid != session) return;
+            if (!alive(sid, g)) return;
             long now = SystemClock.elapsedRealtime();
-            if (now - lastRmsTime < 90 || rmsCount > 1200) return;
+            if (now - lastRmsTime < 90 || rmsCount > 1500) return;
             lastRmsTime = now;
             rmsCount++;
             double lv = (rmsdB + 2.0) / 12.0;
@@ -516,6 +581,10 @@ public class XySpeechPlugin extends Plugin {
             if (lv > 1) lv = 1;
             int level = (int) Math.round(lv * 100);
             if (level > rmsPeak) rmsPeak = level;
+            if (level >= 10) {
+                speechDetected = true;
+                attemptHeard = true;
+            }
             JSObject o = new JSObject();
             o.put("level", level);
             emit(sid, "rms", o);
@@ -526,18 +595,33 @@ public class XySpeechPlugin extends Plugin {
 
         @Override
         public void onEndOfSpeech() {
-            if (sid != session) return;
+            if (!alive(sid, g)) return;
             traceAdd("endOfSpeech");
             listening = false;
             emit(sid, "state", stateObj("endOfSpeech", usingOnDevice));
+
+            // 兜底 C：说完后 6 秒仍没有最终结果/错误 → 判无结果（不抢跑，给慢引擎留足时间）
+            main.postDelayed(
+                () -> {
+                    if (alive(sid, g) && !attemptFinished) {
+                        failAttempt(sid, "no_result", -3, "no result 6s after end of speech");
+                    }
+                },
+                6000
+            );
         }
 
         @Override
         public void onPartialResults(Bundle results) {
-            if (sid != session) return;
+            if (!alive(sid, g)) return;
             String t = firstMatch(results);
             if (t != null && !t.isEmpty() && !t.equals(lastPartial)) {
-                if (!"partial".equals(lastTraceTag())) traceAdd("partial");
+                speechDetected = true;
+                attemptHeard = true;
+                if (!partialTraced) {
+                    partialTraced = true;
+                    traceAdd("partial");
+                }
                 lastPartial = t;
                 JSObject o = new JSObject();
                 o.put("text", t);
@@ -547,11 +631,16 @@ public class XySpeechPlugin extends Plugin {
 
         @Override
         public void onResults(Bundle results) {
-            if (sid != session) return;
-            traceAdd("result");
-            listening = false;
+            if (!alive(sid, g)) return;
             String t = firstMatch(results);
             String text = (t != null && !t.isEmpty()) ? t : lastPartial;
+            if (text == null || text.isEmpty()) {
+                failAttempt(sid, "no_match", -2, "empty result");
+                return;
+            }
+            attemptFinished = true;
+            traceAdd("result");
+            listening = false;
             emit(sid, "result", resultObj(text, usingOnDevice));
             emit(sid, "state", stateObj("ended", usingOnDevice));
             destroyLater(sid);
@@ -559,24 +648,17 @@ public class XySpeechPlugin extends Plugin {
 
         @Override
         public void onError(int error) {
-            handleError(sid, error);
+            handleError(sid, g, error);
         }
 
         @Override
         public void onEvent(int eventType, Bundle params) {}
     }
 
-    private String lastTraceTag() {
-        int idx = trace.lastIndexOf('\u2192');
-        String tail = idx >= 0 ? trace.substring(idx + 1) : trace;
-        int colon = tail.indexOf(':');
-        return colon >= 0 ? tail.substring(0, colon) : tail;
-    }
-
     private void traceAdd(String s) {
         if (trace.length() > 0) trace = trace + "\u2192" + s;
         else trace = s;
-        if (trace.length() > 260) trace = trace.substring(trace.length() - 260);
+        if (trace.length() > 300) trace = trace.substring(trace.length() - 300);
     }
 
     private void emit(long sid, String event, JSObject data) {

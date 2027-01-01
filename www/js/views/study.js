@@ -455,6 +455,8 @@
       'language_not_supported': '设备的语音服务不支持英语（en-US）识别',
       'language_unavailable': '设备缺少英语语音包，请在系统语音设置中下载英语（美国）语音后重试',
       'start_failed': '语音识别启动失败',
+      'no_ready': '系统语音识别服务没有响应（引擎启动后一直没有就绪）',
+      'no_result': '语音识别引擎没有返回识别结果',
       'unavailable': '当前设备没有可用的语音识别服务',
       // 浏览器 Web Speech 错误码
       'no-speech': '没有听到声音，请再试一次',

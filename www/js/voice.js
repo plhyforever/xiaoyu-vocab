@@ -72,6 +72,25 @@
     if (cb) { try { cb(text || '', err || null, info || null); } catch (e) { console.warn('[voice] onEnd', e); } }
   }
 
+  // 兜底收尾：先向原生查询诊断信息（事件轨迹/引擎/麦克风），再回调页面
+  function endWithDiag(plugin, text, err) {
+    if (!active) return;
+    let done = false;
+    const go = info => {
+      if (done || !active) return;
+      done = true;
+      endSession(text, err, info);
+    };
+    try {
+      if (plugin && typeof plugin.getDiagnostics === 'function') {
+        Promise.resolve(plugin.getDiagnostics()).then(d => go(d)).catch(() => go(null));
+        setTimeout(() => go(null), 500);
+        return;
+      }
+    } catch (e) {}
+    go(null);
+  }
+
   // 系统语音识别服务的可读名称
   function shortEngine(engine) {
     const s = String(engine || '');
@@ -148,6 +167,7 @@
     const onResult = d => {
       if (!active) return;
       const t = (d && d.text) || lastText;
+      if (!t) { endWithDiag(plugin, '', 'no_match'); return; }
       lastText = t;
       endSession(t, null);
     };
@@ -158,13 +178,23 @@
     const onState = d => {
       if (!active) return;
       const st = d && d.status;
+      // 切换/重启尝试时清掉上一次尝试遗留的兜底计时器，避免误伤新尝试
+      if (st === 'started' || st === 'retry' || st === 'retryFresh') clearTimeout(endTimer);
       if (st === 'endOfSpeech') {
-        // 说完后等最终结果；超过 1800ms 还没来就用已听到的内容收尾
         clearTimeout(endTimer);
-        endTimer = setTimeout(() => {
-          if (!active) return;
-          endSession(lastText, lastText ? null : 'speech_timeout');
-        }, 1800);
+        if (lastText) {
+          // 已听到部分内容：稍等最终结果，超时后直接用已听到的内容判定
+          endTimer = setTimeout(() => {
+            if (!active) return;
+            endSession(lastText, null);
+          }, 2500);
+        } else {
+          // 还没听到内容：耐心等引擎返回最终结果或错误（原生侧说完 6 秒会兜底并轮换引擎）
+          endTimer = setTimeout(() => {
+            if (!active) return;
+            endWithDiag(plugin, '', 'no_result');
+          }, 7500);
+        }
       } else if (st === 'retry' || st === 'retryFresh') {
         if (handlers.onStatus) {
           const which = d && d.onDevice ? '离线识别' : '标准识别';
@@ -199,14 +229,15 @@
       return { ok: false, error: String((e && e.message) || e) };
     }
 
-    // 4) 启动识别；若 30 秒内没有任何结果，自动收尾
+    // 4) 启动识别；若 30 秒内没有任何结果，自动收尾（带诊断）
     endTimer = setTimeout(() => {
       if (!active) return;
       stopNative();
       endTimer = setTimeout(() => {
         if (!active) return;
-        endSession(lastText, lastText ? null : 'speech_timeout');
-      }, 1200);
+        if (lastText) endSession(lastText, null);
+        else endWithDiag(plugin, '', 'no_result');
+      }, 4000);
     }, 30000);
 
     try {
@@ -291,12 +322,14 @@
     stop() {
       if (!active) return;
       if (webRec) { try { webRec.stop(); } catch (e) {} return; } // onend 会收尾
+      const plugin = getNative();
       stopNative();
       clearTimeout(endTimer);
       endTimer = setTimeout(() => {
         if (!active) return;
-        endSession(lastText, lastText ? null : 'speech_timeout');
-      }, 2600);
+        if (lastText) endSession(lastText, null);
+        else endWithDiag(plugin, '', 'no_result');
+      }, 3500);
     },
     cancel() {
       clearTimeout(endTimer);
