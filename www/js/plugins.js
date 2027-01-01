@@ -60,7 +60,7 @@
       // 插件脚本以 XiaoYu.registerPlugin({...}) 形式注册，等价于 api.registerPlugin
       registerPlugin: (def) => plugins.registerPlugin(def),
       app: {
-        version: '1.4.3',
+        version: '1.4.4',
         reload: () => location.reload(),
         navigate: (tab) => XY.app && XY.app.navigate(tab),
         rerender: () => XY.app && XY.app.render(),

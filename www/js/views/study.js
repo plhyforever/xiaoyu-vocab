@@ -427,8 +427,10 @@
     const j = state.judge;
     if (j) {
       return '<div class="judge-result ' + (j.ok ? 'ok' : 'bad') + '">' +
-        '<div class="judge-line">识别为 <span class="recog-text">' + ui.esc(j.got) + '</span> ' +
-        (j.ok ? '<span class="recog-ok">✓ 拼写正确</span>' : '<span class="recog-bad">✗ 与答案不一致</span>') + '</div>' +
+        '<div class="judge-line">' + (j.got
+          ? '识别为 <span class="recog-text">' + ui.esc(j.got) + '</span> '
+          : '') +
+        (j.ok ? '<span class="recog-ok">✓ 拼写正确</span>' : (j.got ? '<span class="recog-bad">✗ 与答案不一致</span>' : '<span class="recog-bad">✗ 没有识别出拼写，已记为忘了</span>')) + '</div>' +
         (j.ok ? '' : '<div class="judge-ans">正确答案：<b>' + ui.esc(j.target) + '</b></div>') +
         '</div>';
     }
@@ -495,10 +497,12 @@
   function voiceResultHTML(word) {
     const j = state.judge;
     if (j) {
-      const gotText = j.type === 'voice' ? String(j.got || '').split('').join(' ') : j.got;
+      const gotText = j.got ? String(j.got).split('').join(' ') : '';
       return '<div class="judge-result ' + (j.ok ? 'ok' : 'bad') + '">' +
-        '<div class="judge-line">拼读为 <span class="recog-text">' + ui.esc(gotText) + '</span> ' +
-        (j.ok ? '<span class="recog-ok">✓ 拼写正确</span>' : '<span class="recog-bad">✗ 与答案不一致</span>') + '</div>' +
+        '<div class="judge-line">' + (j.got
+          ? '拼读为 <span class="recog-text">' + ui.esc(gotText) + '</span> '
+          : '') +
+        (j.ok ? '<span class="recog-ok">✓ 拼写正确</span>' : (j.got ? '<span class="recog-bad">✗ 与答案不一致</span>' : '<span class="recog-bad">✗ 没有拼出单词，已记为忘了</span>')) + '</div>' +
         (j.ok ? '' : '<div class="judge-ans">正确答案：<b>' + ui.esc(j.target) + '</b></div>') +
         '</div>';
     }
@@ -548,7 +552,7 @@
     if (nextBtn) nextBtn.onclick = () => {
       const j = state.judge;
       if (!j) return;
-      state.lastFeedback = { ok: j.ok, type: j.type === 'voice' ? 'voice' : 'hand', got: j.got, target: j.target };
+      state.lastFeedback = { ok: j.ok, type: j.type || 'hand', got: j.got, target: j.target };
       rate(j.rating, ep);
     };
     const overrideBtn = document.getElementById('override-ok-btn');
@@ -767,6 +771,22 @@
         if (state.revealed) html += '<div class="divider"></div><div class="word-meaning">' + ui.esc(meaningText(word)) + '</div>';
         else html += '<button class="btn primary" id="reveal-btn" style="margin-top:18px">显示释义</button>';
         html += '<div class="row" style="margin-top:14px;justify-content:center"><button class="btn sm" id="speak-btn">🔊 发音</button></div>';
+      } else if (state.judge) {
+        // 判错 / 放弃：像「看答案」一样停留展示正确答案，确认后才进入下一词
+        const j = state.judge;
+        html += '<div class="judge-result ' + (j.ok ? 'ok' : 'bad') + '" style="margin-top:14px;display:block;text-align:center">' +
+          '<div class="judge-line">' + (j.type === 'giveup'
+            ? '<span class="recog-bad">✗ 没写出来，已记为忘了</span>'
+            : '你的答案 <span class="recog-text">' + ui.esc(j.got) + '</span> <span class="recog-bad">✗ 与答案不一致</span>') + '</div>' +
+          '</div>';
+        html += '<div class="reveal-ans" style="margin-top:10px"><div class="muted small">正确答案</div>' +
+          (mode === 'cn2en' && word.phonetic && s.showPhonetic ? '<div class="word-ipa">/' + ui.esc(word.phonetic) + '/</div>' : '') +
+          '<div class="reveal-ans-text">' + ui.esc(answerText(word, mode)) + '</div></div>';
+        html += '<div class="hand-tools" style="margin-top:12px;justify-content:center">' +
+          '<button class="btn sm primary" id="next-btn">下一词 ›</button>' +
+          '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
+          (j.ok ? '' : '<button class="btn sm ghost" id="override-ok-btn">判错了，算写对</button>') +
+          '</div>';
       } else if (state.revealed) {
         html += '<div class="reveal-ans"><div class="muted small">参考答案</div><div class="reveal-ans-text">' + ui.esc(answerText(word, mode)) + '</div></div>';
       } else {
@@ -788,7 +808,7 @@
         (canMarkOk ? '<button class="btn block" id="hand-mark-ok-reveal-btn">✓ 写对了，下一词</button>' : '') +
         '<button class="btn block" id="giveup-btn"' + (canMarkOk ? ' style="margin-top:8px"' : '') + '>没写出来，记为忘了</button>' +
         '</div>';
-    } else if ((mode === 'en2cn' || mode === 'cn2en') && state.revealed) {
+    } else if (!state.judge && (mode === 'en2cn' || mode === 'cn2en') && state.revealed) {
       html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';
     }
 
@@ -797,6 +817,8 @@
 
     bindCommon(container);
     container.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate, renderEpoch));
+    // 判错停留页的「下一词 / 算写对」按钮（输入模式的判错与「没写出来」共用）
+    if (state.judge) bindJudgeControls();
 
     const speakBtn = document.getElementById('speak-btn');
     if (speakBtn) speakBtn.onclick = () => {
@@ -807,11 +829,13 @@
     // 手写默写按听写处理——出词时读一遍单词，翻开答案后再读一遍；看中拼英/语音拼写不自动读，避免泄露拼写
     if (s.autoSpeak || s.autoSpeakNew) {
       const handDictation = state.kind === 'dictation' && mode === 'hand';
-      const key = word.id + ':' + mode + ((mode === 'card' || handDictation) && state.revealed ? ':r' : '');
+      const key = word.id + ':' + mode + (state.judge ? ':j' : ((mode === 'card' || handDictation) && state.revealed ? ':r' : ''));
       let shouldSpeak = false;
       if (mode === 'en2cn') shouldSpeak = !!(s.autoSpeak || s.autoSpeakNew);
       else if (mode === 'card') shouldSpeak = state.revealed ? !!s.autoSpeak : !!s.autoSpeakNew;
       else if (handDictation) shouldSpeak = state.revealed ? !!(s.autoSpeak || s.autoSpeakNew) : !!s.autoSpeakNew;
+      // 判错停留（含手写/语音/输入模式）：展示答案时把单词读一遍，加深印象
+      else if (state.judge) shouldSpeak = !!(s.autoSpeak || s.autoSpeakNew);
       if (shouldSpeak && state._spokenKey !== key) {
         state._spokenKey = key;
         ui.speak(String(word.word || '').replace(/\(.*?\)/g, ''));
@@ -899,8 +923,11 @@
       });
       const giveupHand = document.getElementById('giveup-btn');
       if (giveupHand) giveupHand.onclick = () => {
-        state.lastFeedback = { ok: false, type: 'giveup', target: word.word };
-        rate('forgot', renderEpoch);
+        // 没写出来：先停留展示正确答案，点「下一词」才记为忘了并前进
+        state.judge = { ok: false, got: '', target: word.word, rating: 'forgot', type: 'giveup' };
+        state.recogResult = null;
+        state.revealed = false;
+        XY.app.render();
       };
       const switchVoice = document.getElementById('switch-voice-btn');
       if (switchVoice) switchVoice.onclick = () => {
@@ -1015,8 +1042,9 @@
       };
       const giveupV = document.getElementById('giveup-btn');
       if (giveupV) giveupV.onclick = () => {
-        state.lastFeedback = { ok: false, type: 'giveup', target: word.word };
-        rate('forgot', renderEpoch);
+        state.judge = { ok: false, got: '', target: word.word, rating: 'forgot', type: 'giveup' };
+        state.revealed = false;
+        XY.app.render();
       };
       const exitV = document.getElementById('exit-study');
       if (exitV) exitV.onclick = exitStudy;
@@ -1030,8 +1058,9 @@
     if (showAns) showAns.onclick = () => { state.revealed = true; state.input = ''; XY.app.render(); };
     const giveup = document.getElementById('giveup-btn');
     if (giveup) giveup.onclick = () => {
-      state.lastFeedback = { ok: false, type: 'giveup', target: answerText(word, mode) };
-      rate('forgot', renderEpoch);
+      state.judge = { ok: false, got: '', target: answerText(word, mode), rating: 'forgot', type: 'giveup' };
+      state.revealed = false;
+      XY.app.render();
     };
     const inp = document.getElementById('answer-input');
     if (inp) {
@@ -1045,10 +1074,15 @@
       const val = String(state.input || '').trim();
       if (!val) { ui.toast('先输入答案'); return; }
       const ok = checkAnswer(word, val, mode);
-      state.lastFeedback = ok
-        ? { ok: true, type: 'typed', got: val, target: answerText(word, mode) }
-        : { ok: false, type: 'typed', got: val, target: answerText(word, mode) };
-      rate(ok ? 'known' : 'forgot', renderEpoch);
+      if (ok) {
+        state.lastFeedback = { ok: true, type: 'typed', got: val, target: answerText(word, mode) };
+        rate('known', renderEpoch);
+      } else {
+        // 答错：像按了「看答案」一样停留在当前词展示正确答案，点「下一词」才记为忘了并前进
+        state.judge = { ok: false, got: val, target: answerText(word, mode), rating: 'forgot', type: 'typed' };
+        state.revealed = false;
+        XY.app.render();
+      }
     }
   }
 
