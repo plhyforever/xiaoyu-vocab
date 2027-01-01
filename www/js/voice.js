@@ -298,6 +298,12 @@
       handlers = EMPTY_HANDLERS();
       return { ok: false, error: String((e && e.message) || e) };
     }
+    // 浏览器兜底：个别引擎 start 后既不回调结果也不触发 onend，15 秒后强制收尾，避免界面一直停在「正在听」
+    clearTimeout(endTimer);
+    endTimer = setTimeout(() => {
+      if (!active) return;
+      endSession(lastText, lastText ? null : 'no-speech');
+    }, 15000);
     return { ok: true };
   }
 

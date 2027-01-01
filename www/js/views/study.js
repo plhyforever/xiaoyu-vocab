@@ -769,9 +769,11 @@
       html += '<div class="card"><div class="muted small" style="margin-bottom:8px">按记忆效果评分（忘了会再次出现在本轮）</div>' +
         '<div class="rate-row"><button class="rate-forgot" data-rate="forgot">忘了</button><button class="rate-fuzzy" data-rate="fuzzy">模糊</button><button class="rate-known" data-rate="known">认识</button></div></div>';
     } else if (!state.judge && ((mode === 'hand' && (state.revealed || state.recogResult)) || (mode === 'voice' && state.revealed))) {
+      // 手写：看答案核对或识别失败时，都可以直接标记「写对了」
+      const canMarkOk = mode === 'hand' && (state.revealed || !!(state.recogResult && state.recogResult.error));
       html += '<div class="card giveup-card">' +
-        (mode === 'hand' && state.revealed ? '<button class="btn block" id="hand-mark-ok-reveal-btn">✓ 写对了，下一词</button>' : '') +
-        '<button class="btn block" id="giveup-btn"' + (mode === 'hand' && state.revealed ? ' style="margin-top:8px"' : '') + '>没写出来，记为忘了</button>' +
+        (canMarkOk ? '<button class="btn block" id="hand-mark-ok-reveal-btn">✓ 写对了，下一词</button>' : '') +
+        '<button class="btn block" id="giveup-btn"' + (canMarkOk ? ' style="margin-top:8px"' : '') + '>没写出来，记为忘了</button>' +
         '</div>';
     } else if ((mode === 'en2cn' || mode === 'cn2en') && state.revealed) {
       html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';

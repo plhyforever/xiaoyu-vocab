@@ -159,7 +159,8 @@
         XY.app.render();
       }));
       const more = document.getElementById('load-more');
-      if (more) more.onclick = () => { state.limit += 100; XY.app.render(); };
+      // 局部刷新列表：不整页重绘，避免搜索框/输入焦点被打断
+      if (more) more.onclick = () => { state.limit += 100; refreshList(); };
       if (state.selectMode) {
         container.querySelectorAll('#word-list [data-row]').forEach(row => {
           row.onclick = e => {

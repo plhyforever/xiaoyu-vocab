@@ -202,10 +202,13 @@
       return this.getWords().filter(w => ids.has(w.groupId));
     },
     getWord(id) { return this.getWords().find(w => String(w.id) === String(id)) || null; },
+    _idSeq: 0,
     makeWord(obj, groupId) {
       const word = String(obj.word || '').trim();
+      // 自增序号兜底：批量导入同一毫秒内也绝不产生重复 id（进度按 id 映射，重复会导致进度错乱）
+      XY.store._idSeq = ((XY.store._idSeq || 0) + 1) % 1e6;
       return {
-        id: obj.id || ('c' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36)),
+        id: obj.id || ('c' + Date.now().toString(36) + XY.store._idSeq.toString(36) + Math.floor(Math.random() * 1e6).toString(36)),
         word,
         phonetic: String(obj.phonetic || '').trim(),
         pos: String(obj.pos || '').trim(),
@@ -297,11 +300,20 @@
         // 导出格式（TAB 三列）：英文 <TAB> 音标 <TAB> 释义 → 重新导入时还原音标，避免音标并进释义
         if (line.includes('\t')) {
           const tp = line.split('\t').map(s => s.trim());
-          if (tp.length >= 3 && tp[0] && tp[2] && !/[\u4e00-\u9fff]/.test(tp[1])) {
+          if (tp.length >= 3 && tp[0] && tp[2]) {
             const word = tp[0];
-            const phonetic = tp[1].replace(/^\[|\]$|^\/|\/$/g, '').trim();
-            const pm = /^([a-zA-Z./& ]+?\.)/.exec(tp.slice(2).join(' ').trim());
-            out.push({ word, phonetic, pos: pm ? pm[1].trim() : '', meaning: tp.slice(2).join(' ').trim(), type: /\s/.test(word) ? 'phrase' : 'word' });
+            const meaning = tp.slice(2).join(' ').trim();
+            const pm = /^([a-zA-Z./& ]+?\.)/.exec(meaning);
+            let pos = pm ? pm[1].trim() : '';
+            let phonetic = '';
+            if (/^\/.+\/$|^\[.+\]$/.test(tp[1])) {
+              phonetic = tp[1].replace(/^\[|\]$|^\/|\/$/g, '').trim();
+            } else if (/^[a-zA-Z./& ]+?\.$/.test(tp[1])) {
+              pos = tp[1]; // 词性列（n. / adv. 等）
+            } else if (!/[\u4e00-\u9fff]/.test(tp[1])) {
+              phonetic = tp[1].replace(/^\[|\]$|^\/|\/$/g, '').trim(); // 裸音标（导出格式往返）
+            }
+            out.push({ word, phonetic, pos, meaning, type: /\s/.test(word) ? 'phrase' : 'word' });
             return;
           }
         }
