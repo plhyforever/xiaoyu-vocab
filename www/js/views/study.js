@@ -13,6 +13,8 @@
     sessionReviewed: 0,
     sessionCorrect: 0,
     repeatCount: {},   // 本轮每个词的重排次数，避免同一个词一直答错导致队列无限增长
+    _completedFired: false, // 本轮 onReviewComplete 是否已触发（只触发一次）
+    _epoch: 0,         // 渲染纪元：每次渲染 +1，用于丢弃旧 DOM 上的过期点击
     input: '',
     lastFeedback: null,  // 上一词判定反馈；下一张卡片顶部展示，不打断流程
     // 手写模式状态：笔画用 0-1 归一化坐标保存，旋转/缩放后仍能重绘，不丢笔迹
@@ -177,6 +179,7 @@
     state.sessionReviewed = 0;
     state.sessionCorrect = 0;
     state.repeatCount = {};
+    state._completedFired = false;
     state.input = '';
     state.lastFeedback = null;
     state._spokenKey = null;
@@ -195,7 +198,10 @@
     resetVoiceState();
   }
 
-  function rate(rating) {
+  function rate(rating, epoch) {
+    // 渲染纪元守卫：卡片渲染序号递增，旧 DOM 上残留的点击（如快速双击）会被判定过期并忽略，
+    // 避免误把下一张卡直接评分
+    if (epoch != null && epoch !== state._epoch) return;
     const word = state.queue[state.idx];
     if (!word) return;
     const settings = XY.store.getSettings();
@@ -234,7 +240,11 @@
       ui.toast('已加入不熟单词集：' + word.word);
     }
     if (state.idx >= state.queue.length || (state.kind !== 'cram' && state.sessionReviewed >= settings.dailyReviewLimit)) {
-      XY.plugins.callHook('onReviewComplete', { reviewed: state.sessionReviewed, kind: state.kind });
+      // 每轮只通知一次完成（达到上限或队列走完先到者为准），避免超过上限后每评一词都重复触发
+      if (!state._completedFired) {
+        state._completedFired = true;
+        XY.plugins.callHook('onReviewComplete', { reviewed: state.sessionReviewed, kind: state.kind });
+      }
     }
     XY.app.render();
   }
@@ -533,19 +543,20 @@
 
   // 判分面板按钮（手写 / 语音共用）：下一词、识别有误算写对、重写/再说一次
   function bindJudgeControls() {
+    const ep = state._epoch;
     const nextBtn = document.getElementById('next-btn');
     if (nextBtn) nextBtn.onclick = () => {
       const j = state.judge;
       if (!j) return;
       state.lastFeedback = { ok: j.ok, type: j.type === 'voice' ? 'voice' : 'hand', got: j.got, target: j.target };
-      rate(j.rating);
+      rate(j.rating, ep);
     };
     const overrideBtn = document.getElementById('override-ok-btn');
     if (overrideBtn) overrideBtn.onclick = () => {
       const j = state.judge;
       if (!j) return;
       state.lastFeedback = { ok: true, type: 'manual', target: j.target };
-      rate('known');
+      rate('known', ep);
     };
     const rewriteBtn = document.getElementById('rewrite-btn');
     if (rewriteBtn) rewriteBtn.onclick = () => {
@@ -613,6 +624,8 @@
   }
 
   function render(container) {
+    state._epoch++;
+    const renderEpoch = state._epoch;
     const s = XY.store.getSettings();
     const mode = currentMode();
     const total = state.queue.length;
@@ -783,7 +796,7 @@
     XY.plugins.callHook('afterRenderCard', { word, mode, container });
 
     bindCommon(container);
-    container.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate));
+    container.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(b.dataset.rate, renderEpoch));
 
     const speakBtn = document.getElementById('speak-btn');
     if (speakBtn) speakBtn.onclick = () => {
@@ -878,7 +891,7 @@
       const markHandOk = () => {
         if (state.recognizing) return;
         state.lastFeedback = { ok: true, type: 'manual', target: word.word };
-        rate('known');
+        rate('known', renderEpoch);
       };
       ['hand-mark-ok-btn', 'hand-mark-ok-reveal-btn'].forEach(id => {
         const el = document.getElementById(id);
@@ -887,7 +900,7 @@
       const giveupHand = document.getElementById('giveup-btn');
       if (giveupHand) giveupHand.onclick = () => {
         state.lastFeedback = { ok: false, type: 'giveup', target: word.word };
-        rate('forgot');
+        rate('forgot', renderEpoch);
       };
       const switchVoice = document.getElementById('switch-voice-btn');
       if (switchVoice) switchVoice.onclick = () => {
@@ -1003,7 +1016,7 @@
       const giveupV = document.getElementById('giveup-btn');
       if (giveupV) giveupV.onclick = () => {
         state.lastFeedback = { ok: false, type: 'giveup', target: word.word };
-        rate('forgot');
+        rate('forgot', renderEpoch);
       };
       const exitV = document.getElementById('exit-study');
       if (exitV) exitV.onclick = exitStudy;
@@ -1018,7 +1031,7 @@
     const giveup = document.getElementById('giveup-btn');
     if (giveup) giveup.onclick = () => {
       state.lastFeedback = { ok: false, type: 'giveup', target: answerText(word, mode) };
-      rate('forgot');
+      rate('forgot', renderEpoch);
     };
     const inp = document.getElementById('answer-input');
     if (inp) {
@@ -1035,11 +1048,12 @@
       state.lastFeedback = ok
         ? { ok: true, type: 'typed', got: val, target: answerText(word, mode) }
         : { ok: false, type: 'typed', got: val, target: answerText(word, mode) };
-      rate(ok ? 'known' : 'forgot');
+      rate(ok ? 'known' : 'forgot', renderEpoch);
     }
   }
 
   function bindCommon(container) {
+    const ep = state._epoch;
     container.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
       state.mode = b.dataset.mode;
       state.revealed = false;
