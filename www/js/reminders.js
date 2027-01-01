@@ -81,18 +81,26 @@
       await ensureChannel(plugin);
       const { hour, minute } = parseTime(s.reminderTime);
       const txt = reminderText();
-      await plugin.schedule({
-        notifications: [{
-          id: REMINDER_ID,
-          title: txt.title,
-          body: txt.body,
-          schedule: { on: { hour, minute }, allowWhileIdle: true },
-          channelId: CHANNEL_ID,
-          autoCancel: true,
-          extra: { kind: 'daily-reminder' }
-        }]
-      });
-      return { scheduled: true, hour, minute };
+      const notification = {
+        id: REMINDER_ID,
+        title: txt.title,
+        body: txt.body,
+        schedule: { on: { hour, minute }, allowWhileIdle: true },
+        channelId: CHANNEL_ID,
+        autoCancel: true,
+        extra: { kind: 'daily-reminder' }
+      };
+      let degraded = false;
+      try {
+        await plugin.schedule({ notifications: [notification] });
+      } catch (e1) {
+        // Android 13+ 精确闹钟需单独授权（SCHEDULE_EXACT_ALARM）；未授予时退回普通每日定时，避免提醒完全失效
+        console.warn('[reminder] exact alarm failed, fallback to normal schedule', e1);
+        degraded = true;
+        const fallback = Object.assign({}, notification, { schedule: { on: { hour, minute } } });
+        await plugin.schedule({ notifications: [fallback] });
+      }
+      return { scheduled: true, hour, minute, degraded };
     } catch (e) {
       console.warn('[reminder] schedule failed', e);
       return { scheduled: false, reason: 'error', error: String((e && e.message) || e) };

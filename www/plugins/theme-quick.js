@@ -26,8 +26,7 @@ XiaoYu.registerPlugin({
     api.hook('onSettingsChanged', (s) => {
       // 主题变化时同步按钮图标（含重绘后重建的按钮）
       menu.label = names[s.theme] || '☀️';
-      const btn = document.querySelector('#topbar-extra button');
-      if (btn) btn.textContent = menu.label;
+      if (menu._el && menu._el.isConnected) menu._el.textContent = menu.label;
     });
   }
 });

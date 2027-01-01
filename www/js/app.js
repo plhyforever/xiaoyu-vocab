@@ -40,9 +40,10 @@
   }
 
   // 背景图 / 透明度 / 模糊 / 卡片透明度：由设置页调用，插件也可调用 XY.app.applyBackground()
-  function applyBackground() {
+  // overrides 供滑块拖动时实时预览，松手后再写入设置，避免高频写 localStorage 与触发插件钩子
+  function applyBackground(overrides) {
     const root = document.documentElement;
-    const s = XY.store.getSettings();
+    const s = overrides ? Object.assign(XY.store.getSettings(), overrides) : XY.store.getSettings();
     const img = XY.store.get('bgImage', '') || '';
     const has = !!img;
     document.body.classList.toggle('has-bg', has);
@@ -87,6 +88,7 @@
       b.className = 'btn sm ghost';
       b.textContent = m.label || m.icon || '✨';
       b.onclick = m.onClick;
+      m._el = b;
       extra.appendChild(b);
     });
   }

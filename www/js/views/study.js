@@ -12,6 +12,7 @@
     revealed: false,
     sessionReviewed: 0,
     sessionCorrect: 0,
+    repeatCount: {},   // 本轮每个词的重排次数，避免同一个词一直答错导致队列无限增长
     input: '',
     lastFeedback: null,  // 上一词判定反馈；下一张卡片顶部展示，不打断流程
     // 手写模式状态：笔画用 0-1 归一化坐标保存，旋转/缩放后仍能重绘，不丢笔迹
@@ -175,6 +176,7 @@
     state.revealed = false;
     state.sessionReviewed = 0;
     state.sessionCorrect = 0;
+    state.repeatCount = {};
     state.input = '';
     state.lastFeedback = null;
     state._spokenKey = null;
@@ -207,17 +209,24 @@
     resetHandState();
     state.idx++;
     // 记忆类流程（学习/复习/不熟词加练）在本轮内趁热重复；默写与总复习保持用户选定的词数，不在本轮重复插词
+    // 同一个词本轮最多重排 2 次，避免一直答错时队列无限增长、永远走不完
     const repeatable = state.kind === 'learn' || state.kind === 'review' || state.kind === 'shaky';
-    if (repeatable) {
+    const repeats = state.repeatCount[word.id] || 0;
+    if (repeatable && repeats < 2) {
+      let again = false;
       if (rating === 'forgot') {
         // 忘了：本轮末尾再出现一次，之后按短时步骤复查
         state.queue.push(word);
+        again = true;
       } else if (rating === 'fuzzy') {
         state.queue.splice(Math.min(state.idx + 2, state.queue.length), 0, word);
+        again = true;
       } else if (rec.learning) {
         // 处于短时巩固：隔几张卡再出现，趁热反复
         state.queue.splice(Math.min(state.idx + 4, state.queue.length), 0, word);
+        again = true;
       }
+      if (again) state.repeatCount[word.id] = repeats + 1;
     }
     if (prev && prev.shaky && !rec.shaky) {
       ui.toast('连续答对 ' + settings.shakyGraduate + ' 次，已移出不熟单词集：' + word.word);
@@ -673,12 +682,17 @@
           (state.judge.ok ? '' : '<button class="btn sm ghost" id="override-ok-btn">识别有误，算写对</button>') +
           '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
           rotateHtml +
+          (state.kind === 'dictation'
+            ? '<button class="btn sm" id="switch-voice-btn">语音拼写</button>'
+            : '<button class="btn sm" id="mode-switch-btn">切换模式</button>') +
           '<button class="btn sm ghost" id="exit-study">退出</button>' +
           '</div>';
       } else {
         html += '<div class="hand-tools">' +
           '<button class="btn sm" id="clear-canvas">清空</button>' +
-          (s.handOCR ? '<button class="btn sm primary" id="recognize-btn">' + (state.recognizing ? '识别中…' : '识别手写') + '</button>' : '') +
+          (s.handOCR
+            ? '<button class="btn sm primary" id="recognize-btn">' + (state.recognizing ? '识别中…' : '识别手写') + '</button>'
+            : '<button class="btn sm primary" id="hand-mark-ok-btn">写对了，下一词</button>') +
           '<button class="btn sm" id="show-ans-btn">看答案</button>' +
           '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
           rotateHtml +
@@ -755,7 +769,10 @@
       html += '<div class="card"><div class="muted small" style="margin-bottom:8px">按记忆效果评分（忘了会再次出现在本轮）</div>' +
         '<div class="rate-row"><button class="rate-forgot" data-rate="forgot">忘了</button><button class="rate-fuzzy" data-rate="fuzzy">模糊</button><button class="rate-known" data-rate="known">认识</button></div></div>';
     } else if (!state.judge && ((mode === 'hand' && (state.revealed || state.recogResult)) || (mode === 'voice' && state.revealed))) {
-      html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';
+      html += '<div class="card giveup-card">' +
+        (mode === 'hand' && state.revealed ? '<button class="btn block" id="hand-mark-ok-reveal-btn">✓ 写对了，下一词</button>' : '') +
+        '<button class="btn block" id="giveup-btn"' + (mode === 'hand' && state.revealed ? ' style="margin-top:8px"' : '') + '>没写出来，记为忘了</button>' +
+        '</div>';
     } else if ((mode === 'en2cn' || mode === 'cn2en') && state.revealed) {
       html += '<div class="card giveup-card"><button class="btn block" id="giveup-btn">没写出来，记为忘了</button></div>';
     }
@@ -856,6 +873,15 @@
       };
 
       bindJudgeControls();
+      const markHandOk = () => {
+        if (state.recognizing) return;
+        state.lastFeedback = { ok: true, type: 'manual', target: word.word };
+        rate('known');
+      };
+      ['hand-mark-ok-btn', 'hand-mark-ok-reveal-btn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = markHandOk;
+      });
       const giveupHand = document.getElementById('giveup-btn');
       if (giveupHand) giveupHand.onclick = () => {
         state.lastFeedback = { ok: false, type: 'giveup', target: word.word };

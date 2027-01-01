@@ -2,6 +2,21 @@
   const XY = window.XY = window.XY || {};
   const ui = XY.ui;
   const USER_KEY = 'userPlugins';
+  let jszipPromise = null;
+
+  function ensureJSZip() {
+    if (typeof window.JSZip !== 'undefined') return Promise.resolve(window.JSZip);
+    if (jszipPromise) return jszipPromise;
+    jszipPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'vendor/jszip.min.js';
+      s.onload = () => window.JSZip ? resolve(window.JSZip) : reject(new Error('ZIP 组件加载失败'));
+      s.onerror = () => reject(new Error('无法加载本地 ZIP 组件'));
+      document.head.appendChild(s);
+    });
+    jszipPromise.catch(() => { jszipPromise = null; });
+    return jszipPromise;
+  }
 
   const registry = new Map(); // id -> {id,name,version,description,source,code,enabled,api,cleanup}
   const builtinCode = new Map();
@@ -45,7 +60,7 @@
       // 插件脚本以 XiaoYu.registerPlugin({...}) 形式注册，等价于 api.registerPlugin
       registerPlugin: (def) => plugins.registerPlugin(def),
       app: {
-        version: '1.4.0',
+        version: '1.4.1',
         reload: () => location.reload(),
         navigate: (tab) => XY.app && XY.app.navigate(tab),
         rerender: () => XY.app && XY.app.render(),
@@ -323,6 +338,7 @@
     async importFile(file) {
       const name = file.name || '';
       if (/\.zip$/i.test(name)) {
+        const JSZip = await ensureJSZip();
         const zip = await JSZip.loadAsync(await file.arrayBuffer());
         const files = Object.keys(zip.files).filter(f => /\.js$/i.test(f) && !zip.files[f].dir);
         let count = 0;

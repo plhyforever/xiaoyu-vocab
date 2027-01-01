@@ -142,7 +142,7 @@
       section('remind', '提醒', remind) +
       pluginsCard +
       section('data', '数据', data) +
-      '<div class="about muted small">小鱼背单词 v1.4.0 · 作者：周奥央</div>';
+      '<div class="about muted small">小鱼背单词 v1.4.1 · 作者：周奥央</div>';
 
     container.innerHTML = html;
 
@@ -179,10 +179,14 @@
       const el = document.getElementById(id);
       const label = document.getElementById(id + '-val');
       if (!el) return;
+      // 拖动时实时预览，松手（change）才落盘，避免高频写存储与反复触发插件钩子
       el.oninput = () => {
         const v = Number(el.value);
         label.textContent = v + unit;
-        XY.store.setSettings({ [key]: v });
+        XY.app.applyBackground({ [key]: v });
+      };
+      el.onchange = () => {
+        XY.store.setSettings({ [key]: Number(el.value) });
         XY.app.applyBackground();
       };
     }
@@ -272,7 +276,7 @@
       const time = remindTimeEl.value || '20:00';
       XY.store.setSettings({ reminderEnabled: enabled, reminderTime: time });
       const res = await XY.reminders.apply();
-      if (res.scheduled) ui.toast('已设置每日 ' + String(res.hour).padStart(2, '0') + ':' + String(res.minute).padStart(2, '0') + ' 提醒');
+      if (res.scheduled) ui.toast('已设置每日 ' + String(res.hour).padStart(2, '0') + ':' + String(res.minute).padStart(2, '0') + ' 提醒' + (res.degraded ? '（未授予精确提醒，可能略有延迟）' : ''));
       else if (res.reason === 'web') { if (enabled) ui.toast('当前为网页预览，到时间会在页面内提示'); }
       else if (res.reason === 'denied') ui.toast('通知权限被拒绝，请在系统设置中允许本应用发送通知');
       else if (res.reason === 'disabled') ui.toast('已关闭每日提醒');
@@ -299,15 +303,23 @@
     document.getElementById('restore-btn').onclick = () => rf.click();
     rf.onchange = async () => {
       const f = rf.files && rf.files[0];
+      rf.value = '';
       if (!f) return;
-      try {
-        const obj = JSON.parse(await f.text());
-        if (!obj.data) throw new Error('备份格式不正确');
-        Object.keys(obj.data).forEach(k => XY.store.set(k, obj.data[k]));
-        XY.app.applyTheme();
-        ui.toast('恢复成功，请重启应用生效');
-        XY.app.render();
-      } catch (e) { ui.toast('恢复失败：' + e.message); }
+      let obj;
+      try { obj = JSON.parse(await f.text()); }
+      catch (e) { ui.toast('恢复失败：文件不是有效的 JSON'); return; }
+      if (!obj || !obj.data || typeof obj.data !== 'object') { ui.toast('恢复失败：备份格式不正确'); return; }
+      ui.confirm('从备份恢复会覆盖当前的词库、背诵进度、设置、插件与背景图，确定继续？', async () => {
+        try {
+          XY.store.clearAll();
+          Object.keys(obj.data).forEach(k => XY.store.set(k, obj.data[k]));
+          XY.app.applyTheme();
+          XY.app.applyBackground();
+          if (XY.reminders && XY.reminders.apply) XY.reminders.apply();
+          ui.toast('恢复成功，请重启应用以重新载入插件');
+          XY.app.render();
+        } catch (e) { ui.toast('恢复失败：' + e.message); }
+      });
     };
     document.getElementById('reset-progress').onclick = () => ui.confirm('确定清空全部背诵进度？词库和插件不受影响。', () => {
       XY.store.clearProgress(); ui.toast('已清空'); XY.app.render();

@@ -1,4 +1,4 @@
-# 小鱼背单词 · 插件 API 文档（v1.4.0）
+# 小鱼背单词 · 插件 API 文档（v1.4.1）
 
 > 作者：周奥央
 
@@ -80,7 +80,7 @@ XiaoYu.registerPlugin({
 | `removeMany(ids)` / `moveMany(ids, groupId)` | 批量删除 / 移动自定义单词 |
 | `update(id, patch)` | 修改自定义单词（内置词不可改） |
 | `remove(id)` | 删除自定义单词 |
-| `import(text, replace, {groupId 或 name})` | 按文本解析并导入到指定词库或新建词库，触发 `beforeImport` / `afterImport` |
+| `import(text, replace, {groupId 或 name})` | 按文本解析并导入到指定词库或新建词库；`replace=true` 清空目标词库旧词及进度；同词库内重复词自动跳过；触发 `beforeImport` / `afterImport`（`afterImport` 带 `added` / `skipped` / `replaced`） |
 | `export(format, groupId?)` | `'json'` 或 `'txt'`（TAB 分隔），可限定某个词库 |
 
 ### api.srs

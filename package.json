@@ -1,6 +1,6 @@
 {
   "name": "xiaoyu-vocab",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "小鱼背单词 - 初中课标1600词的离线背单词应用（词库分组、手写默写识别、间隔重复、不熟单词集、插件扩展）",
   "private": true,
   "author": "周奥央",

@@ -45,9 +45,20 @@
       } catch (e) { return def; }
     },
     set(key, val) {
-      localStorage.setItem(PREFIX + key, JSON.stringify(val));
+      try {
+        localStorage.setItem(PREFIX + key, JSON.stringify(val));
+      } catch (e) {
+        console.warn('[store] 写入失败', key, e);
+        if (typeof XY.ui !== 'undefined' && XY.ui.toast) {
+          XY.ui.toast(key === 'bgImage'
+            ? '背景图过大，本地存储不足，请换一张较小的图片'
+            : '本地存储空间不足，请移除背景图或精简词库', 3200);
+        }
+      }
       return val;
     },
+    // 清空本应用命名空间下的所有键（用于从备份恢复，避免残留旧数据）
+    clearAll() { this.keys().forEach(k => localStorage.removeItem(PREFIX + k)); },
     remove(key) { localStorage.removeItem(PREFIX + key); },
     keys() {
       const out = [];
@@ -191,22 +202,26 @@
       return this.getWords().filter(w => ids.has(w.groupId));
     },
     getWord(id) { return this.getWords().find(w => String(w.id) === String(id)) || null; },
-    addWord(obj) {
-      this.ensureGroups();
-      let groupId = obj.groupId;
-      if (!groupId || !this.getGroup(groupId)) groupId = this.defaultCustomGroup().id;
-      const list = this.customWords();
-      const w = {
-        id: obj.id || ('c' + Date.now() + Math.floor(Math.random() * 1000)),
-        word: String(obj.word || '').trim(),
+    makeWord(obj, groupId) {
+      const word = String(obj.word || '').trim();
+      return {
+        id: obj.id || ('c' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36)),
+        word,
         phonetic: String(obj.phonetic || '').trim(),
         pos: String(obj.pos || '').trim(),
         meaning: String(obj.meaning || '').trim(),
         groupId,
-        type: (obj.type === 'phrase' || /\s/.test(String(obj.word || '').trim())) ? 'phrase' : 'word',
+        type: (obj.type === 'phrase' || /\s/.test(word)) ? 'phrase' : 'word',
         source: 'custom'
       };
+    },
+    addWord(obj) {
+      this.ensureGroups();
+      let groupId = obj.groupId;
+      if (!groupId || !this.getGroup(groupId)) groupId = this.defaultCustomGroup().id;
+      const w = this.makeWord(obj, groupId);
       if (!w.word || !w.meaning) throw new Error('英文和中文释义不能为空');
+      const list = this.customWords();
       list.push(w);
       this.set('customWords', list);
       XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'add', word: w });
@@ -284,9 +299,21 @@
           const tp = line.split('\t').map(s => s.trim());
           if (tp.length >= 3 && tp[0] && tp[2] && !/[\u4e00-\u9fff]/.test(tp[1])) {
             const word = tp[0];
-            out.push({ word, phonetic: tp[1], pos: '', meaning: tp.slice(2).join(' '), type: /\s/.test(word) ? 'phrase' : 'word' });
+            const phonetic = tp[1].replace(/^\[|\]$|^\/|\/$/g, '').trim();
+            const pm = /^([a-zA-Z./& ]+?\.)/.exec(tp.slice(2).join(' ').trim());
+            out.push({ word, phonetic, pos: pm ? pm[1].trim() : '', meaning: tp.slice(2).join(' ').trim(), type: /\s/.test(word) ? 'phrase' : 'word' });
             return;
           }
+        }
+        // 常见自建词表格式：英文 + 音标（/.../ 或 [...]）+ 词性/释义
+        const ipaLine = /^([A-Za-z][A-Za-z'’\-\. ]*?)\s+([\[/][^\]\/]{1,80}[\]/])\s+(.+)$/.exec(line);
+        if (ipaLine) {
+          const word = ipaLine[1].trim();
+          const phonetic = ipaLine[2].replace(/^\[|\]$|^\/|\/$/g, '').trim();
+          const meaning = ipaLine[3].trim();
+          const pm = /^([a-zA-Z./& ]+?\.)/.exec(meaning);
+          out.push({ word, phonetic, pos: pm ? pm[1].trim() : '', meaning, type: /\s/.test(word) ? 'phrase' : 'word' });
+          return;
         }
         let parts = line.split(/\t|\||,|，|\s{2,}/).map(s => s.trim()).filter(Boolean);
         if (parts.length < 2) {
@@ -298,11 +325,13 @@
         if (parts.length < 2) return;
         const word = parts[0];
         const meaning = parts.slice(1).join(' ');
-        out.push({ word, meaning, phonetic: '', pos: '', type: /\s/.test(word) ? 'phrase' : 'word' });
+        const pm = /^([a-zA-Z./& ]+?\.)/.exec(meaning);
+        out.push({ word, meaning, phonetic: '', pos: pm ? pm[1].trim() : '', type: /\s/.test(word) ? 'phrase' : 'word' });
       });
       return out;
     },
     // groupOpt: { groupId } 导入到已有词库；{ name } 新建一个词库；都不传则进默认自定义词库
+    // replace=true 时清空目标词库旧词及其进度；同词库内重复词自动跳过，避免重复导入翻倍
     importWords(text, replace, groupOpt) {
       groupOpt = groupOpt || {};
       let payload = { text, replace: !!replace, incoming: this.parseWords(text) };
@@ -310,8 +339,37 @@
       if (!payload.incoming.length) throw new Error('没有解析到有效单词');
       let group = groupOpt.groupId ? this.getGroup(groupOpt.groupId) : null;
       if (!group) group = groupOpt.name ? this.addGroup(groupOpt.name) : this.defaultCustomGroup();
-      const added = payload.incoming.map(w => this.addWord(Object.assign({}, w, { groupId: group.id })));
-      XY.plugins && XY.plugins.callHook('afterImport', { added, group });
+      const all = this.customWords();
+      if (payload.replace) {
+        const removed = all.filter(w => w.groupId === group.id).map(w => w.id);
+        const remain = all.filter(w => w.groupId !== group.id);
+        this.set('customWords', remain);
+        if (removed.length) {
+          const map = this.getProgress();
+          let changed = false;
+          removed.forEach(id => { if (map[id]) { delete map[id]; changed = true; } });
+          if (changed) this.setProgress(map);
+        }
+        XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'replace', groupId: group.id, removed: removed.length });
+      }
+      const list = this.customWords();
+      const keyOf = s => String(s || '').trim().toLowerCase();
+      const existing = new Set(list.filter(w => w.groupId === group.id).map(w => keyOf(w.word)));
+      const added = [], skipped = [];
+      payload.incoming.forEach(o => {
+        const w = this.makeWord(Object.assign({}, o, { groupId: group.id }), group.id);
+        if (!w.word || !w.meaning) return;
+        const k = keyOf(w.word);
+        if (existing.has(k)) { skipped.push(w.word); return; }
+        existing.add(k);
+        list.push(w);
+        added.push(w);
+      });
+      if (added.length) {
+        this.set('customWords', list);
+        XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'import', added: added.length, skipped: skipped.length, groupId: group.id });
+      }
+      XY.plugins && XY.plugins.callHook('afterImport', { added, skipped, group, replaced: !!payload.replace });
       return added;
     },
     exportWords(format, groupId) {
