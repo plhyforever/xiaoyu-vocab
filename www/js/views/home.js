@@ -34,7 +34,11 @@
       '<button class="home-btn primary" id="go-learn">' +
         '<span class="hb-ico">📖</span>' +
         '<span class="hb-text"><strong>开始学习</strong><span class="hb-sub">' +
-          (newRemain ? '今日新词 ' + todayNew + ' / ' + dailyNew + '，还剩 ' + newRemain + ' 个' : '今日新词 ' + todayNew + ' / ' + dailyNew + '，已完成') +
+          (newRemain
+            ? '今日新词 ' + todayNew + ' / ' + dailyNew + '，还剩 ' + newRemain + ' 个'
+            : (todayNew > dailyNew
+              ? '今日目标 ' + dailyNew + ' 个已完成（今日共学 ' + todayNew + ' 个）'
+              : '今日新词 ' + todayNew + ' / ' + dailyNew + '，已完成')) +
         '</span></span><span class="hb-arrow">›</span>' +
       '</button>' +
       '<div class="progress" style="margin:0 4px 12px"><i style="width:' + newPct + '%"></i></div>' +

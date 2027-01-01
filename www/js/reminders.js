@@ -58,9 +58,10 @@
   }
 
   function reminderText() {
+    const g = Math.max(2, Number(XY.store.getSettings().shakyGraduate) || 5);
     return {
       title: '🐟 小鱼背单词 · 该背单词啦',
-      body: '先花 5 分钟过新词，再随机抽检旧词；答错的词会进「不熟单词集」反复练，直到连对 5 次～'
+      body: '先花 5 分钟过新词，再随机抽检旧词；答错的词会进「不熟单词集」反复练，直到连对 ' + g + ' 次～'
     };
   }
 

@@ -61,8 +61,8 @@ if (!mainActivity.includes('registerPlugin(XySpeechPlugin.class)')) {
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const gradlePath = 'android/app/build.gradle';
 let g = fs.readFileSync(gradlePath, 'utf8');
-const versionName = process.env.APP_VERSION_NAME || pkg.version || '1.3.7';
-const versionCode = process.env.APP_VERSION_CODE || String(11);
+const versionName = process.env.APP_VERSION_NAME || pkg.version || '1.4.0';
+const versionCode = process.env.APP_VERSION_CODE || String(12);
 g = g.replace(/versionCode\s+\d+/, 'versionCode ' + versionCode);
 g = g.replace(/versionName\s+"[^"]*"/, 'versionName "' + versionName + '"');
 fs.writeFileSync(gradlePath, g);

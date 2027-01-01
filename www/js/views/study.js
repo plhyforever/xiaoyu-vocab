@@ -206,21 +206,25 @@
     state.input = '';
     resetHandState();
     state.idx++;
-    if (rating === 'forgot') {
-      // 忘了：本轮末尾再出现一次，之后按短时步骤复查
-      state.queue.push(word);
-    } else if (rating === 'fuzzy') {
-      state.queue.splice(Math.min(state.idx + 2, state.queue.length), 0, word);
-    } else if (rec.learning) {
-      // 处于短时巩固：隔几张卡再出现，趁热反复
-      state.queue.splice(Math.min(state.idx + 4, state.queue.length), 0, word);
+    // 记忆类流程（学习/复习/不熟词加练）在本轮内趁热重复；默写与总复习保持用户选定的词数，不在本轮重复插词
+    const repeatable = state.kind === 'learn' || state.kind === 'review' || state.kind === 'shaky';
+    if (repeatable) {
+      if (rating === 'forgot') {
+        // 忘了：本轮末尾再出现一次，之后按短时步骤复查
+        state.queue.push(word);
+      } else if (rating === 'fuzzy') {
+        state.queue.splice(Math.min(state.idx + 2, state.queue.length), 0, word);
+      } else if (rec.learning) {
+        // 处于短时巩固：隔几张卡再出现，趁热反复
+        state.queue.splice(Math.min(state.idx + 4, state.queue.length), 0, word);
+      }
     }
     if (prev && prev.shaky && !rec.shaky) {
       ui.toast('连续答对 ' + settings.shakyGraduate + ' 次，已移出不熟单词集：' + word.word);
     } else if (rec.shaky && (!prev || !prev.shaky)) {
       ui.toast('已加入不熟单词集：' + word.word);
     }
-    if (state.idx >= state.queue.length || state.sessionReviewed >= settings.dailyReviewLimit) {
+    if (state.idx >= state.queue.length || (state.kind !== 'cram' && state.sessionReviewed >= settings.dailyReviewLimit)) {
       XY.plugins.callHook('onReviewComplete', { reviewed: state.sessionReviewed, kind: state.kind });
     }
     XY.app.render();
@@ -678,7 +682,9 @@
           '<button class="btn sm" id="show-ans-btn">看答案</button>' +
           '<button class="btn sm" id="speak-btn">🔊 发音</button>' +
           rotateHtml +
-          (state.kind === 'dictation' ? '<button class="btn sm" id="switch-voice-btn">语音拼写</button>' : '') +
+          (state.kind === 'dictation'
+            ? '<button class="btn sm" id="switch-voice-btn">语音拼写</button>'
+            : '<button class="btn sm" id="mode-switch-btn">切换模式</button>') +
           '<button class="btn sm ghost" id="exit-study">退出</button>' +
           '</div>';
       }
@@ -765,12 +771,15 @@
       ui.speak(String(word.word || '').replace(/\(.*?\)/g, '')).then(ok => { if (!ok) ui.toast('未找到可用的语音引擎'); });
     };
 
-    // 自动朗读：遇到新词（英文可见时）按 autoSpeakNew；翻开卡片按 autoSpeak；拼写/默写模式不自动读，避免给出答案
+    // 自动朗读：遇到新词（英文可见时）按 autoSpeakNew；翻开卡片按 autoSpeak；
+    // 手写默写按听写处理——出词时读一遍单词，翻开答案后再读一遍；看中拼英/语音拼写不自动读，避免泄露拼写
     if (s.autoSpeak || s.autoSpeakNew) {
-      const key = word.id + ':' + mode + (mode === 'card' ? (state.revealed ? ':r' : '') : '');
+      const handDictation = state.kind === 'dictation' && mode === 'hand';
+      const key = word.id + ':' + mode + ((mode === 'card' || handDictation) && state.revealed ? ':r' : '');
       let shouldSpeak = false;
       if (mode === 'en2cn') shouldSpeak = !!(s.autoSpeak || s.autoSpeakNew);
       else if (mode === 'card') shouldSpeak = state.revealed ? !!s.autoSpeak : !!s.autoSpeakNew;
+      else if (handDictation) shouldSpeak = state.revealed ? !!(s.autoSpeak || s.autoSpeakNew) : !!s.autoSpeakNew;
       if (shouldSpeak && state._spokenKey !== key) {
         state._spokenKey = key;
         ui.speak(String(word.word || '').replace(/\(.*?\)/g, ''));
@@ -1011,6 +1020,26 @@
       resetHandState();
       XY.app.render();
     });
+    const modeSwitch = document.getElementById('mode-switch-btn');
+    if (modeSwitch) modeSwitch.onclick = () => {
+      const cur = currentMode();
+      const m = ui.modal({
+        title: '切换模式',
+        body: '<div class="row wrap" style="gap:8px">' + MODES.map(([k, label]) =>
+          '<button class="btn sm' + (k === cur ? ' primary' : '') + '" data-pick-mode="' + k + '">' + label + '</button>').join('') +
+          '</div><div class="muted small" style="margin-top:10px">切换后当前单词的作答状态会清空，已评分的单词不受影响。</div>',
+        actions: [{ label: '取消' }]
+      });
+      m.body.querySelectorAll('[data-pick-mode]').forEach(b => b.onclick = () => {
+        state.mode = b.dataset.pickMode;
+        state.revealed = false;
+        state.input = '';
+        state.recogResult = null;
+        resetHandState();
+        m.close();
+        XY.app.render();
+      });
+    };
     container.querySelectorAll('[data-dismiss-feedback]').forEach(b => b.onclick = () => {
       state.lastFeedback = null;
       XY.app.render();

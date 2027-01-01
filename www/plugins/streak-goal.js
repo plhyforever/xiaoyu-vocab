@@ -12,14 +12,21 @@ XiaoYu.registerPlugin({
       render(container) {
         const recs = api.srs.allRecords();
         const today = api.ui.todayStr();
+        const dayMap = {};
+        Object.values(recs).forEach(r => {
+          if (Array.isArray(r.history) && r.history.length) r.history.forEach(h => { if (h && h.d) dayMap[h.d] = (dayMap[h.d] || 0) + 1; });
+          else if (r.last) dayMap[r.last] = (dayMap[r.last] || 0) + 1;
+        });
         const days = [];
         for (let i = 29; i >= 0; i--) {
           const k = api.ui.todayStr(new Date(Date.now() - i * 86400000));
-          days.push({ k, n: Object.values(recs).filter(r => r.last === k).length });
+          days.push({ k, n: dayMap[k] || 0 });
         }
         let streak = 0;
         for (let i = days.length - 1; i >= 0; i--) {
-          if (days[i].n > 0) streak++; else break;
+          if (days[i].n > 0) streak++;
+          else if (i === days.length - 1) continue;
+          else break;
         }
         const goal = api.settings.get('dailyNew') + Math.round(api.settings.get('dailyReviewLimit') * 0.5);
         const done = Object.values(recs).filter(r => r.last === today).length;

@@ -279,6 +279,15 @@
       text.split(/\r?\n/).forEach(line => {
         line = line.trim();
         if (!line || /^(word|单词|en|english)[,\t|]/i.test(line)) return;
+        // 导出格式（TAB 三列）：英文 <TAB> 音标 <TAB> 释义 → 重新导入时还原音标，避免音标并进释义
+        if (line.includes('\t')) {
+          const tp = line.split('\t').map(s => s.trim());
+          if (tp.length >= 3 && tp[0] && tp[2] && !/[\u4e00-\u9fff]/.test(tp[1])) {
+            const word = tp[0];
+            out.push({ word, phonetic: tp[1], pos: '', meaning: tp.slice(2).join(' '), type: /\s/.test(word) ? 'phrase' : 'word' });
+            return;
+          }
+        }
         let parts = line.split(/\t|\||,|，|\s{2,}/).map(s => s.trim()).filter(Boolean);
         if (parts.length < 2) {
           // 支持短语：英文部分（可含空格）+ 空白 + 中文释义，如 "look after 照顾"
@@ -309,7 +318,11 @@
       let list = this.getWords();
       if (groupId && groupId !== 'all') list = list.filter(w => w.groupId === groupId);
       if (format === 'json') return JSON.stringify(list, null, 2);
-      return list.map(w => [w.word, w.phonetic, w.meaning].join('\t')).join('\n');
+      return list.map(w => {
+        const p = String(w.pos || '').trim();
+        const m = (p && !String(w.meaning || '').startsWith(p)) ? (p + ' ' + w.meaning) : String(w.meaning || '');
+        return [w.word, w.phonetic || '', m].join('\t');
+      }).join('\n');
     },
 
     // ===== 进度 =====

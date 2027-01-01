@@ -2,6 +2,19 @@
   const XY = window.XY = window.XY || {};
   const ui = XY.ui;
 
+  // 某天的复习次数：来自每条记录的 history（每次评分都会留下 {d, r}）；没有 history 的旧记录退回 last
+  function dayActivity(entries) {
+    const map = {};
+    entries.forEach(r => {
+      if (Array.isArray(r.history) && r.history.length) {
+        r.history.forEach(h => { if (h && h.d) map[h.d] = (map[h.d] || 0) + 1; });
+      } else if (r.last) {
+        map[r.last] = (map[r.last] || 0) + 1;
+      }
+    });
+    return map;
+  }
+
   function render(container) {
     const s = XY.store.getSettings();
     const words = XY.store.getActiveWords();
@@ -9,23 +22,28 @@
     const active = new Set(words.map(w => w.id));
     const entries = Object.keys(recs).filter(id => active.has(id)).map(id => recs[id]);
     const learned = entries.length;
-    const mastered = entries.filter(r => (r.stage || 0) >= 5 && !r.shaky).length;
+    const intervals = s.intervals && s.intervals.length ? s.intervals : [1, 2, 4, 7, 15, 30];
+    const masterStage = Math.max(0, intervals.length - 1);
+    const mastered = entries.filter(r => (r.stage || 0) >= masterStage && !r.shaky).length;
     const due = XY.srs.dueWords().length;
-    // 最近 7 天
+
+    // 最近 7 天（按历史记录统计每天的复习次数）
+    const activity = dayActivity(entries);
     const days = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(Date.now() - i * 86400000);
       const key = ui.todayStr(d);
-      const count = entries.filter(r => r.last === key).length;
-      days.push({ label: key.slice(5).replace('-', '/'), count });
+      days.push({ label: key.slice(5).replace('-', '/'), count: activity[key] || 0 });
     }
     const max = Math.max(1, ...days.map(d => d.count));
+    // 连续打卡：今天还没背不算中断（从昨天往前数）
     let streak = 0;
     for (let i = days.length - 1; i >= 0; i--) {
-      if (days[i].count > 0) streak++; else break;
+      if (days[i].count > 0) streak++;
+      else if (i === days.length - 1) continue;
+      else break;
     }
-    const intervals = s.intervals && s.intervals.length ? s.intervals : [1, 2, 4, 7, 15, 30];
-    const totalStages = Math.max(6, intervals.length);
+    const totalStages = Math.max(1, intervals.length);
 
     let html = '<div class="stat-grid">' +
       '<div class="stat-box"><div class="num">' + learned + '</div><div class="lab">已学 / ' + words.length + '</div></div>' +
@@ -41,7 +59,7 @@
       const n = entries.filter(r => (r.stage || 0) === stage).length;
       const daysLabel = intervals[Math.min(stage, intervals.length - 1)];
       const pct = learned ? Math.round(n / learned * 100) : 0;
-      html += '<div style="margin-bottom:9px"><div class="row between small"><span>第 ' + (stage + 1) + ' 阶 · ' + daysLabel + ' 天</span><span>' + n + '</span></div><div class="progress"><i style="width:' + pct + '%"></i></div></div>';
+      html += '<div style="margin-bottom:9px"><div class="row between small"><span>第 ' + (stage + 1) + ' 阶 · ' + daysLabel + ' 天' + (stage === masterStage ? ' · 已掌握' : '') + '</span><span>' + n + '</span></div><div class="progress"><i style="width:' + pct + '%"></i></div></div>';
     }
     html += '</div>';
     const shaky = XY.srs.shakyWords();

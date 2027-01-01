@@ -70,12 +70,39 @@
       Array.from(state.selected).forEach(id => { if (!customSet.has(String(id))) state.selected.delete(id); });
     }
 
-    const filtered = all.filter(w => {
+    const curSet = XY.store.getSettings();
+    const curIntervals = curSet.intervals && curSet.intervals.length ? curSet.intervals : [1, 2, 4, 7, 15, 30];
+    const masterStage = Math.max(0, curIntervals.length - 1);
+    const getFiltered = () => all.filter(w => {
       if (state.group !== 'all' && w.groupId !== state.group) return false;
       if (!state.q) return true;
       const q = state.q.toLowerCase();
       return (w.word + ' ' + w.meaning + ' ' + (w.phonetic || '')).toLowerCase().includes(q);
     });
+    const filtered = getFiltered();
+    const wordRowStatus = rec => !rec ? '未学' : (rec.shaky ? '不熟' : ((rec.stage || 0) >= masterStage ? '已掌握' : '第 ' + (rec.stage + 1) + ' 阶'));
+    const listInner = list => {
+      const shown = list.slice(0, state.limit);
+      if (!shown.length) return '<div class="empty">没有匹配的单词</div>';
+      return shown.map(w => {
+        const rec = progress[w.id];
+        const status = wordRowStatus(rec);
+        const g = groups.find(x => x.id === w.groupId);
+        const selecting = state.selectMode;
+        const checked = state.selected.has(String(w.id));
+        const selectable = w.source === 'custom';
+        return '<div class="word-item' + (selecting ? ' selecting' : '') + (selecting && checked ? ' checked' : '') + '"' + (selecting ? ' data-row="' + ui.esc(w.id) + '"' : '') + '>' +
+          (selecting ? '<input type="checkbox" class="chk" data-sel="' + ui.esc(w.id) + '"' + (checked ? ' checked' : '') + (selectable ? '' : ' disabled') + '>' : '') +
+          '<div class="word-item-main"><div class="en">' + ui.esc(w.word) + (w.type === 'phrase' ? ' <span class="chip">短语</span>' : '') + (w.phonetic ? ' <span class="muted small">/' + ui.esc(w.phonetic) + '/</span>' : '') + '</div>' +
+          '<div class="cn">' + ui.esc(w.meaning) + '</div>' +
+          (state.group === 'all' && g ? '<div class="cn" style="opacity:.7">' + ui.esc(g.name) + '</div>' : '') + '</div>' +
+          '<div class="row" style="gap:6px"><span class="chip">' + status + '</span>' +
+          (!selecting && w.source === 'custom' ? '<button class="btn sm ghost" data-del="' + ui.esc(w.id) + '">删</button>' : '') +
+          '</div></div>';
+      }).join('');
+    };
+    const listHtml = list => '<div id="word-list" style="margin-top:6px">' + listInner(list) + '</div>' +
+      (list.length > state.limit ? '<button class="btn block" id="load-more" style="margin-top:10px">加载更多 (' + (list.length - state.limit) + ')</button>' : '');
 
     // ===== 词库分组卡片 =====
     let html = '<div class="card"><div class="row between"><h2>词库分组</h2><span class="muted small">启用 ' + enabledCount + ' / ' + all.length + ' 词</span></div><div class="group-list">';
@@ -103,7 +130,7 @@
     // ===== 单词列表卡片 =====
     const curGroup = state.group === 'all' ? null : groups.find(g => g.id === state.group);
     html += '<div class="card"><div class="row between"><h2>' + (curGroup ? ui.esc(curGroup.name) : '全部单词') +
-      ' <span class="muted small" style="font-weight:400">' + filtered.length + ' 词</span></h2>' +
+      ' <span class="muted small" id="word-count" style="font-weight:400">' + filtered.length + ' 词</span></h2>' +
       '<button class="btn sm' + (state.selectMode ? ' active' : '') + '" id="select-toggle">' + (state.selectMode ? '完成' : '多选') + '</button></div>' +
       '<input id="word-search" placeholder="搜索英文或中文释义" value="' + ui.esc(state.q) + '">' +
       '<div class="row" style="margin-top:10px;flex-wrap:wrap">' +
@@ -119,39 +146,48 @@
         '<button class="btn sm danger" id="sel-del">删除所选</button>' +
         '</div></div>';
     }
-    html += '<div id="word-list" style="margin-top:6px">';
-    const shown = filtered.slice(0, state.limit);
-    if (!shown.length) html += '<div class="empty">没有匹配的单词</div>';
-    shown.forEach(w => {
-      const rec = progress[w.id];
-      const status = !rec ? '未学' : (rec.shaky ? '不熟' : (rec.stage >= 5 ? '已掌握' : '第 ' + (rec.stage + 1) + ' 阶'));
-      const g = groups.find(x => x.id === w.groupId);
-      const selecting = state.selectMode;
-      const checked = state.selected.has(String(w.id));
-      const selectable = w.source === 'custom';
-      html += '<div class="word-item' + (selecting ? ' selecting' : '') + (selecting && checked ? ' checked' : '') + '"' + (selecting ? ' data-row="' + ui.esc(w.id) + '"' : '') + '>' +
-        (selecting ? '<input type="checkbox" class="chk" data-sel="' + ui.esc(w.id) + '"' + (checked ? ' checked' : '') + (selectable ? '' : ' disabled') + '>' : '') +
-        '<div class="word-item-main"><div class="en">' + ui.esc(w.word) + (w.type === 'phrase' ? ' <span class="chip">短语</span>' : '') + (w.phonetic ? ' <span class="muted small">/' + ui.esc(w.phonetic) + '/</span>' : '') + '</div>' +
-        '<div class="cn">' + ui.esc(w.meaning) + '</div>' +
-        (state.group === 'all' && g ? '<div class="cn" style="opacity:.7">' + ui.esc(g.name) + '</div>' : '') + '</div>' +
-        '<div class="row" style="gap:6px"><span class="chip">' + status + '</span>' +
-        (!selecting && w.source === 'custom' ? '<button class="btn sm ghost" data-del="' + ui.esc(w.id) + '">删</button>' : '') +
-        '</div></div>';
-    });
-    html += '</div>';
-    if (filtered.length > state.limit) html += '<button class="btn block" id="load-more" style="margin-top:10px">加载更多 (' + (filtered.length - state.limit) + ')</button>';
+    html += '<div id="word-list-wrap">' + listHtml(filtered) + '</div>';
     html += '</div>';
 
     container.innerHTML = html;
 
     // ===== 绑定 =====
     const search = document.getElementById('word-search');
+    function bindList() {
+      container.querySelectorAll('#word-list [data-del]').forEach(b => b.onclick = () => ui.confirm('删除这个自定义单词？', () => {
+        XY.store.removeWord(b.dataset.del);
+        XY.app.render();
+      }));
+      const more = document.getElementById('load-more');
+      if (more) more.onclick = () => { state.limit += 100; XY.app.render(); };
+      if (state.selectMode) {
+        container.querySelectorAll('#word-list [data-row]').forEach(row => {
+          row.onclick = e => {
+            if (e.target && e.target.matches && e.target.matches('input[type="checkbox"]')) return;
+            const cb = row.querySelector('[data-sel]');
+            if (cb && cb.disabled) { ui.toast('内置单词不可移动或删除'); return; }
+            setSelected(row.dataset.row, !state.selected.has(String(row.dataset.row)));
+          };
+        });
+        container.querySelectorAll('#word-list [data-sel]').forEach(cb => {
+          cb.onchange = () => setSelected(cb.dataset.sel, cb.checked);
+        });
+      }
+    }
+    function refreshList() {
+      const list = getFiltered();
+      const wrap = document.getElementById('word-list-wrap');
+      if (wrap) wrap.innerHTML = listHtml(list);
+      const cnt = document.getElementById('word-count');
+      if (cnt) cnt.textContent = list.length + ' 词';
+      bindList();
+    }
+    bindList();
+    // 只局部刷新列表，不重建搜索框，避免移动端输入法/光标被整页重绘打断
     search.oninput = () => {
       state.q = search.value;
       state.limit = 60;
-      XY.app.render();
-      const el = document.getElementById('word-search');
-      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      refreshList();
     };
     container.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { state.group = b.dataset.filter; state.limit = 60; XY.app.render(); });
     container.querySelectorAll('[data-cram]').forEach(b => b.onclick = () => openCramModal(b.dataset.cram));
@@ -332,20 +368,9 @@
       if (cnt) cnt.textContent = String(state.selected.size);
     }
     if (state.selectMode) {
-      container.querySelectorAll('[data-row]').forEach(row => {
-        row.onclick = e => {
-          if (e.target && e.target.matches && e.target.matches('input[type="checkbox"]')) return;
-          const cb = row.querySelector('[data-sel]');
-          if (cb && cb.disabled) { ui.toast('内置单词不可移动或删除'); return; }
-          setSelected(row.dataset.row, !state.selected.has(String(row.dataset.row)));
-        };
-      });
-      container.querySelectorAll('[data-sel]').forEach(cb => {
-        cb.onchange = () => setSelected(cb.dataset.sel, cb.checked);
-      });
       const selAll = document.getElementById('sel-all');
       if (selAll) selAll.onclick = () => {
-        filtered.forEach(w => { if (w.source === 'custom') state.selected.add(String(w.id)); });
+        getFiltered().forEach(w => { if (w.source === 'custom') state.selected.add(String(w.id)); });
         XY.app.render();
       };
       const selNone = document.getElementById('sel-none');
@@ -397,12 +422,6 @@
       };
     }
 
-    container.querySelectorAll('[data-del]').forEach(b => b.onclick = () => ui.confirm('删除这个自定义单词？', () => {
-      XY.store.removeWord(b.dataset.del);
-      XY.app.render();
-    }));
-    const more = document.getElementById('load-more');
-    if (more) more.onclick = () => { state.limit += 100; XY.app.render(); };
   }
 
   XY.views = XY.views || {};

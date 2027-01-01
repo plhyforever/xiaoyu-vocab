@@ -107,5 +107,5 @@
   }
 
   XY.views = XY.views || {};
-  XY.views.plugins = { title: '插件', render };
+  XY.views.plugins = { title: '插件', render, resetEditor() { state.editing = null; } };
 })();

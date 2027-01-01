@@ -142,7 +142,7 @@
       section('remind', '提醒', remind) +
       pluginsCard +
       section('data', '数据', data) +
-      '<div class="about muted small">小鱼背单词 v1.3.7 · 作者：周奥央</div>';
+      '<div class="about muted small">小鱼背单词 v1.4.0 · 作者：周奥央</div>';
 
     container.innerHTML = html;
 
@@ -264,22 +264,30 @@
       }).catch(() => { vd.textContent = ''; });
     }
 
-    // —— 提醒 ——
-    document.getElementById('remind-apply').onclick = async () => {
-      const enabled = document.getElementById('s-remind').checked;
-      const time = document.getElementById('s-remind-time').value || '20:00';
+    // —— 提醒（勾选开关或改时间都会立即保存并应用，不必再点「保存并启用」） ——
+    const remindChk = document.getElementById('s-remind');
+    const remindTimeEl = document.getElementById('s-remind-time');
+    async function saveReminder() {
+      const enabled = remindChk.checked;
+      const time = remindTimeEl.value || '20:00';
       XY.store.setSettings({ reminderEnabled: enabled, reminderTime: time });
       const res = await XY.reminders.apply();
       if (res.scheduled) ui.toast('已设置每日 ' + String(res.hour).padStart(2, '0') + ':' + String(res.minute).padStart(2, '0') + ' 提醒');
-      else if (res.reason === 'web') ui.toast('当前为网页预览，到时间会在页面内提示');
+      else if (res.reason === 'web') { if (enabled) ui.toast('当前为网页预览，到时间会在页面内提示'); }
       else if (res.reason === 'denied') ui.toast('通知权限被拒绝，请在系统设置中允许本应用发送通知');
       else if (res.reason === 'disabled') ui.toast('已关闭每日提醒');
       else ui.toast('提醒设置失败：' + (res.error || res.reason || '未知原因'));
-    };
+    }
+    remindChk.onchange = saveReminder;
+    remindTimeEl.onchange = saveReminder;
+    document.getElementById('remind-apply').onclick = saveReminder;
     document.getElementById('remind-test').onclick = () => XY.reminders.test();
 
     // —— 插件入口 ——
-    document.getElementById('open-plugins').onclick = () => { state.page = 'plugins'; XY.app.render(); };
+    document.getElementById('open-plugins').onclick = () => {
+      if (XY.views.plugins && XY.views.plugins.resetEditor) XY.views.plugins.resetEditor();
+      state.page = 'plugins'; XY.app.render();
+    };
 
     // —— 数据 ——
     document.getElementById('backup-btn').onclick = () => {

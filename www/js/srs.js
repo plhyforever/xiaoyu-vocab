@@ -207,9 +207,16 @@
       }
 
       const limit = Math.max(1, Number(s.dailyReviewLimit) || 100);
+      // 到期词按紧急程度排序：短时巩固到期（dueAt）与更早到期的优先
+      const dueSorted = this.dueWords().slice().sort((a, b) => {
+        const ra = progress[a.id] || {}, rb = progress[b.id] || {};
+        const ka = ra.dueAt || (ra.due ? Date.parse(ra.due + 'T00:00:00') : 0);
+        const kb = rb.dueAt || (rb.due ? Date.parse(rb.due + 'T00:00:00') : 0);
+        return ka - kb;
+      });
       let list = opts.scope === 'review'
-        ? this.dueWords().slice(0, limit)
-        : this.dueWords().concat(this.newWords(s.dailyNew)).slice(0, limit);
+        ? dueSorted.slice(0, limit)
+        : dueSorted.concat(this.newWords(s.dailyNew)).slice(0, limit);
 
       // 1) 不熟词加练：未到期的也不熟词，取最久没看的若干个混入队列中段
       const boost = Math.max(0, Math.min(20, Number(s.shakyBoost) || 0));

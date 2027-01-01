@@ -45,7 +45,7 @@
       // 插件脚本以 XiaoYu.registerPlugin({...}) 形式注册，等价于 api.registerPlugin
       registerPlugin: (def) => plugins.registerPlugin(def),
       app: {
-        version: '1.3.7',
+        version: '1.4.0',
         reload: () => location.reload(),
         navigate: (tab) => XY.app && XY.app.navigate(tab),
         rerender: () => XY.app && XY.app.render(),
@@ -170,15 +170,19 @@
     registerPlugin(def) {
       if (!def || !def.id) throw new Error('插件必须有 id');
       const prev = pendingOwner;
-      pendingOwner = def.id;
+      // 由 execute/编辑器载入时，以正在载入的条目（文件）id 为准，
+      // 避免插件代码里的 id 与文件名不一致时产生两个重复条目（幽灵插件）
+      const id = prev || def.id;
+      pendingOwner = id;
       try {
-        const api = makeApi(def.id);
+        const api = makeApi(id);
         if (typeof def.install === 'function') def.install(api);
-        const entry = registry.get(def.id);
-        if (entry) Object.assign(entry, { name: def.name || def.id, version: def.version || '1.0', description: def.description || '', api });
-        else registry.set(def.id, { id: def.id, name: def.name || def.id, version: def.version || '1.0', description: def.description || '', source: 'runtime', code: '', enabled: true, api, cleanup: [] });
+        const meta = { id, name: def.name || def.id || id, version: def.version || '1.0', description: def.description || '', api };
+        const entry = registry.get(id);
+        if (entry) Object.assign(entry, meta);
+        else registry.set(id, Object.assign({ source: 'runtime', code: '', enabled: true, cleanup: [] }, meta));
       } finally { pendingOwner = prev; }
-      return def.id;
+      return id;
     },
 
     execute(id, code, source, enabled) {
@@ -225,6 +229,12 @@
       this.execute(id, p.code, p.source, p.enabled);
     },
 
+    // 被用户停用的内置插件列表 [{id,name,version,description}]（持久化，重启后仍保持停用）
+    disabledBuiltins() {
+      const v = XY.store.get('disabledPlugins', []);
+      return Array.isArray(v) ? v : [];
+    },
+
     async loadBuiltins() {
       try {
         const res = await fetch('plugins/manifest.json');
@@ -235,7 +245,15 @@
             const code = await r.text();
             const id = f.replace(/\.js$/i, '');
             builtinCode.set(id, code);
-            this.execute(id, code, 'builtin', true);
+            const dis = this.disabledBuiltins().find(x => x && x.id === id);
+            if (dis) {
+              registry.set(id, {
+                id, name: dis.name || id, version: dis.version || '', description: dis.description || '',
+                source: 'builtin', code, enabled: false, api: null, cleanup: []
+              });
+            } else {
+              this.execute(id, code, 'builtin', true);
+            }
           } catch (e) { console.warn('[builtin plugin]', f, e); }
         }
       } catch (e) { console.warn('no builtin manifest', e); }
@@ -280,18 +298,26 @@
     },
     restoreBuiltin(id) {
       this.removeUserPlugin(id);
+      XY.store.set('disabledPlugins', this.disabledBuiltins().filter(x => x && x.id !== id));
       const code = builtinCode.get(id);
       if (code != null) this.execute(id, code, 'builtin', true);
     },
     setEnabled(id, enabled) {
       const p = registry.get(id);
       if (!p) return;
+      const wasBuiltin = p.source === 'builtin';
       if (enabled) this.execute(id, p.code, p.source, true);
       else this.unload(id);
-      p.enabled = enabled;
+      const cur = registry.get(id);
+      if (cur) cur.enabled = enabled;
       const list = this.userPlugins();
       const u = list.find(x => x.id === id);
       if (u) { u.enabled = enabled; this.saveUserPlugins(list); }
+      if (wasBuiltin) {
+        let dl = this.disabledBuiltins().filter(x => x && x.id !== id);
+        if (!enabled) dl.push({ id, name: p.name || id, version: p.version || '', description: p.description || '' });
+        XY.store.set('disabledPlugins', dl);
+      }
     },
     // Import .js / .json / .zip (zip 内所有 .js 文件)
     async importFile(file) {
