@@ -3,9 +3,9 @@
 // 1) start() 立即返回，之后所有状态通过事件回传：state / rms / partial / result / error
 // 2) 默认非流式 + 多候选 + 短静默断句，避免逐字母拼读时引擎一直等到 SPEECH_TIMEOUT
 // 3) 四档引擎自动轮换：标准(非流式) → 标准(离线优先) → 设备端识别 → 标准(流式兜底)
-// 4) 独立 AudioRecord 电平监测：用真实 PCM dBFS 驱动电平条并区分「真没声音」与「引擎没听懂」
+// 4) 不并行占用麦克风：电平条与「是否收到声音」完全来自 SpeechRecognizer 自身回调，避免与系统语音服务抢麦导致引擎无法就绪
 // 5) 全部回调带会话序号与代次校验，切换页面或重开学习不会串会话
-// 6) 诊断：事件轨迹、真实麦克风电平、系统语音识别服务包名、引擎上报峰值
+// 6) 诊断：事件轨迹、引擎收音峰值、失败后独立麦克风自检电平、系统语音识别服务包名
 package com.xiaoyu.vocab;
 
 import android.Manifest;
@@ -49,8 +49,8 @@ public class XySpeechPlugin extends Plugin {
     private static final int MODE_STD_PARTIAL = 3;
 
     private static final long FIRST_SPEECH_WAIT_MS = 15000;
-    private static final long RESULT_WAIT_MS = 8000;
-    private static final long READY_WAIT_MS = 6000;
+    private static final long RESULT_WAIT_MS = 9000;
+    private static final long READY_WAIT_MS = 8000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
@@ -70,13 +70,11 @@ public class XySpeechPlugin extends Plugin {
     private String lastPartial = "";
 
     private int enginePeakLevel = 0;
-    private int micDb = -2;       // -2 未测；-1 失败；其余为真实 dBFS
+    private int micDb = -2;       // 失败后自检：-2 未测；-1 失败；其余为真实 dBFS
     private int micPeakDb = -2;
     private boolean speechDetected = false;
-    private boolean heardAnyAudio = false;
-    private int audioFrames = 0;
-    private boolean audioMonitorDisabled = false;
-    private AudioMonitor audioMonitor;
+    private long lastRmsEmit = 0;
+    private Runnable readyTimeout;
     private Runnable firstSpeechTimeout;
 
     private String trace = "";
@@ -112,11 +110,10 @@ public class XySpeechPlugin extends Plugin {
         ret.put("engine", queryEngine());
         ret.put("services", listRecognitionServices());
         ret.put("trace", trace);
-        ret.put("heard", heardAnyAudio || speechDetected || enginePeakLevel >= 10);
+        ret.put("heard", engineHeard());
         ret.put("peak", enginePeakLevel);
         ret.put("micDb", micDb);
         ret.put("micPeakDb", micPeakDb);
-        ret.put("monitor", !audioMonitorDisabled);
         call.resolve(ret);
     }
 
@@ -139,11 +136,10 @@ public class XySpeechPlugin extends Plugin {
         lastPartial = "";
         retriedFresh = false;
         speechDetected = false;
-        heardAnyAudio = false;
         enginePeakLevel = 0;
         micDb = -2;
         micPeakDb = -2;
-        audioFrames = 0;
+        lastRmsEmit = 0;
         trace = "";
         primaryCode = "";
         primaryAndroid = 0;
@@ -152,8 +148,7 @@ public class XySpeechPlugin extends Plugin {
         readySeen = false;
         attemptHeard = false;
         partialTraced = false;
-        removeFirstSpeechTimeout();
-        stopAudioMonitor();
+        removeTimers();
 
         buildPlan();
         attemptIndex = 0;
@@ -217,13 +212,8 @@ public class XySpeechPlugin extends Plugin {
         session++;
         listening = false;
         attemptFinished = true;
-        removeFirstSpeechTimeout();
-        main.post(
-            () -> {
-                destroyRecognizer();
-                stopAudioMonitor();
-            }
-        );
+        removeTimers();
+        main.post(this::destroyRecognizer);
         call.resolve();
     }
 
@@ -232,9 +222,8 @@ public class XySpeechPlugin extends Plugin {
         session++;
         listening = false;
         attemptFinished = true;
-        removeFirstSpeechTimeout();
+        removeTimers();
         destroyRecognizer();
-        stopAudioMonitor();
         super.handleOnDestroy();
     }
 
@@ -310,6 +299,21 @@ public class XySpeechPlugin extends Plugin {
         return "std";
     }
 
+    private boolean engineHeard() {
+        return speechDetected || enginePeakLevel >= 8;
+    }
+
+    private void removeTimers() {
+        if (readyTimeout != null) {
+            main.removeCallbacks(readyTimeout);
+            readyTimeout = null;
+        }
+        if (firstSpeechTimeout != null) {
+            main.removeCallbacks(firstSpeechTimeout);
+            firstSpeechTimeout = null;
+        }
+    }
+
     private boolean createAndStart(long sid, int mode) {
         boolean onDevice = mode == MODE_ON_DEVICE;
         final long g = ++genCounter;
@@ -317,7 +321,7 @@ public class XySpeechPlugin extends Plugin {
         readySeen = false;
         attemptHeard = false;
         partialTraced = false;
-        removeFirstSpeechTimeout();
+        removeTimers();
         try {
             SpeechRecognizer r;
             if (onDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -347,19 +351,30 @@ public class XySpeechPlugin extends Plugin {
 
             listening = true;
             enginePeakLevel = 0;
+            lastRmsEmit = 0;
             traceAdd("started:" + (onDevice ? "onDevice" : modeName(mode)));
             emit(sid, "state", stateObj("started", onDevice));
-            startAudioMonitor(sid);
 
-            // 兜底 A：6 秒内引擎没有就绪 → 认为该引擎无响应
-            main.postDelayed(
+            // 兜底 A：8 秒内引擎既没就绪、也没给过任何收音回调 → 认为该引擎无响应
+            readyTimeout =
                 () -> {
-                    if (alive(sid, g) && !attemptFinished && !readySeen) {
-                        failAttempt(sid, "no_ready", -1, "speech engine not ready in 6s");
+                    readyTimeout = null;
+                    if (alive(sid, g) && !attemptFinished && !readySeen && !attemptHeard
+                        && enginePeakLevel == 0 && lastPartial.isEmpty()) {
+                        failAttempt(sid, "no_ready", -1, "speech engine not ready in 8s");
                     }
-                },
-                READY_WAIT_MS
-            );
+                };
+            main.postDelayed(readyTimeout, READY_WAIT_MS);
+
+            // 兜底 B：15 秒内引擎始终没收到任何语音/结果 → 判无声（不依赖 ready 事件）
+            firstSpeechTimeout =
+                () -> {
+                    firstSpeechTimeout = null;
+                    if (alive(sid, g) && !attemptFinished && !attemptHeard && lastPartial.isEmpty()) {
+                        failAttempt(sid, "speech_timeout", 6, "no speech detected in 15s");
+                    }
+                };
+            main.postDelayed(firstSpeechTimeout, FIRST_SPEECH_WAIT_MS);
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "createAndStart failed mode=" + mode, t);
@@ -407,110 +422,10 @@ public class XySpeechPlugin extends Plugin {
         if (sid != session) return;
         main.postDelayed(
             () -> {
-                if (sid == session) {
-                    destroyRecognizer();
-                    stopAudioMonitor();
-                }
+                if (sid == session) destroyRecognizer();
             },
             350
         );
-    }
-
-    private void removeFirstSpeechTimeout() {
-        if (firstSpeechTimeout != null) {
-            main.removeCallbacks(firstSpeechTimeout);
-            firstSpeechTimeout = null;
-        }
-    }
-
-    // 独立音频监测：真实 PCM dBFS，驱动电平条并判定麦克风确实听到声音
-    private void startAudioMonitor(final long sid) {
-        if (audioMonitorDisabled || audioMonitor != null) return;
-        final AudioMonitor mon = new AudioMonitor(sid);
-        audioMonitor = mon;
-        mon.setDaemon(true);
-        mon.start();
-    }
-
-    private void stopAudioMonitor() {
-        AudioMonitor mon = audioMonitor;
-        audioMonitor = null;
-        if (mon != null) mon.stopLoop();
-    }
-
-    private class AudioMonitor extends Thread {
-        private final long sid;
-        private volatile boolean running = true;
-
-        AudioMonitor(long sid) { this.sid = sid; }
-
-        void stopLoop() { running = false; }
-
-        @Override
-        public void run() {
-            AudioRecord rec = null;
-            try {
-                int rate = 16000;
-                int minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-                if (minBuf <= 0) return;
-                rec = new AudioRecord(
-                    MediaRecorder.AudioSource.MIC,
-                    rate,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                    Math.max(minBuf, 3200)
-                );
-                if (rec.getState() != AudioRecord.STATE_INITIALIZED) return;
-                int size = Math.max(640, Math.min(minBuf, 1600)); // 40~100ms 一帧
-                short[] buf = new short[size];
-                rec.startRecording();
-                while (running && sid == session) {
-                    int n = rec.read(buf, 0, buf.length);
-                    if (n <= 0) continue;
-                    double sum = 0;
-                    for (int i = 0; i < n; i++) {
-                        double v = buf[i] / 32768.0;
-                        sum += v * v;
-                    }
-                    double rms = Math.sqrt(sum / n);
-                    double db = 20 * Math.log10(rms + 1e-9);
-                    if (db < -90) db = -90;
-                    if (db > 0) db = 0;
-                    final int dbInt = (int) Math.round(db);
-                    int level = (int) Math.round((db + 65.0) * 100.0 / 55.0);
-                    if (level < 0) level = 0;
-                    if (level > 100) level = 100;
-                    final int lv = level;
-                    main.post(
-                        () -> {
-                            if (sid != session) return;
-                            micDb = dbInt;
-                            if (dbInt > micPeakDb) micPeakDb = dbInt;
-                            audioFrames++;
-                            if (dbInt > -45) {
-                                heardAnyAudio = true;
-                                if (!attemptHeard) {
-                                    attemptHeard = true;
-                                    speechDetected = true;
-                                    removeFirstSpeechTimeout();
-                                }
-                            }
-                            JSObject o = new JSObject();
-                            o.put("level", lv);
-                            o.put("db", dbInt);
-                            emit(sid, "rms", o);
-                        }
-                    );
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "AudioMonitor failed", t);
-            } finally {
-                if (rec != null) {
-                    try { rec.stop(); } catch (Throwable t) { /* ignore */ }
-                    try { rec.release(); } catch (Throwable t) { /* ignore */ }
-                }
-            }
-        }
     }
 
     private void handleError(long sid, long g, int error) {
@@ -532,16 +447,10 @@ public class XySpeechPlugin extends Plugin {
         if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
             attemptFinished = true;
             listening = false;
+            removeTimers();
             traceAdd("error:permission");
             emitFinalError(sid, "permission", error, "android speech permission denied");
             return;
-        }
-
-        // AudioRecord 与部分语音服务争抢麦克风时，先关闭独立监测再重试
-        if (error == SpeechRecognizer.ERROR_AUDIO && audioMonitor != null) {
-            audioMonitorDisabled = true;
-            stopAudioMonitor();
-            traceAdd("audioMonitorOff");
         }
 
         // 偶发 CLIENT / BUSY：换一个全新识别器重试一次（同一个引擎）
@@ -550,6 +459,7 @@ public class XySpeechPlugin extends Plugin {
             retriedFresh = true;
             attemptFinished = true;
             listening = false;
+            removeTimers();
             traceAdd("retry:fresh");
             emit(sid, "state", stateObj("retryFresh", usingOnDevice));
             destroyRecognizer();
@@ -564,7 +474,7 @@ public class XySpeechPlugin extends Plugin {
         attemptFinished = true;
         traceAdd(tag);
         listening = false;
-        removeFirstSpeechTimeout();
+        removeTimers();
         emit(sid, "result", resultObj(text, onDevice, alternatives));
         emit(sid, "state", stateObj("ended", onDevice));
         destroyLater(sid);
@@ -586,7 +496,7 @@ public class XySpeechPlugin extends Plugin {
         if (sid != session || attemptFinished) return;
         attemptFinished = true;
         listening = false;
-        removeFirstSpeechTimeout();
+        removeTimers();
         destroyRecognizer();
         traceAdd("error:" + code);
         // 第一次错误往往最接近根因；后续若出现环境类错误（网络/语言包/权限）则以其为准
@@ -596,30 +506,43 @@ public class XySpeechPlugin extends Plugin {
             primaryMsg = msg;
         }
 
-        if (attemptIndex + 1 < plan.size()) {
-            final int next = plan.get(attemptIndex + 1);
-            // 网络/语言包类错误下，同一引擎的流式档不会更好，直接结束，避免白白多等一轮
-            if (!(next == MODE_STD_PARTIAL && envFatal(code))) {
-                attemptIndex++;
-                retriedFresh = false;
-                traceAdd("retry:" + modeName(next));
-                JSObject st = stateObj("retry", next == MODE_ON_DEVICE);
-                st.put("attempt", attemptIndex + 1);
-                st.put("total", plan.size());
-                emit(sid, "state", st);
-                attemptAsync(sid, next, 240);
-                return;
+        // 计算下一个可尝试的引擎档位（按需跳过无意义的重复）
+        int nextIdx = attemptIndex + 1;
+        while (nextIdx < plan.size()) {
+            final int next = plan.get(nextIdx);
+            // 网络/语言包类错误下，同一引擎的流式档不会更好，直接结束
+            if (next == MODE_STD_PARTIAL && envFatal(code)) {
+                traceAdd("skip:std-partial");
+                nextIdx = plan.size();
+                break;
             }
-            traceAdd("skip:std-partial");
+            // 引擎未就绪时，同引擎的离线优先档参数几乎相同，直接跳到下一档
+            if (next == MODE_STD_OFFLINE && "no_ready".equals(code)) {
+                traceAdd("skip:std-offline");
+                nextIdx++;
+                continue;
+            }
+            break;
+        }
+        if (nextIdx < plan.size()) {
+            attemptIndex = nextIdx;
+            final int next = plan.get(attemptIndex);
+            retriedFresh = false;
+            traceAdd("retry:" + modeName(next));
+            JSObject st = stateObj("retry", next == MODE_ON_DEVICE);
+            st.put("attempt", attemptIndex + 1);
+            st.put("total", plan.size());
+            emit(sid, "state", st);
+            attemptAsync(sid, next, 240);
+            return;
         }
 
         final String finalCodeRaw = primaryCode.isEmpty() ? code : primaryCode;
         final int finalAndroid = primaryCode.isEmpty() ? androidCode : primaryAndroid;
         final String finalMsg = primaryCode.isEmpty() ? msg : primaryMsg;
 
-        // 真没听到任何声音时再自检一次麦克风，区分「麦克风坏了」与「引擎/语言包问题」
-        if (!heardAnyAudio && micDb == -2 && !audioMonitorDisabled) {
-            stopAudioMonitor();
+        // 语音引擎全程没收到声音时，销毁识别器后独立自检一次麦克风，区分「麦克风没声音」与「引擎没响应」
+        if (!engineHeard() && micDb == -2) {
             micTestAsync(
                 db -> {
                     if (sid != session) return;
@@ -634,9 +557,9 @@ public class XySpeechPlugin extends Plugin {
     }
 
     private void emitFinalError(long sid, String code, int androidCode, String msg) {
-        // 引擎超时但麦克风确实有声音：说明不是「没听到」，而是引擎没识别出英文拼读
+        // 引擎超时但确实收到过声音：说明是引擎没识别出英文拼读，而不是没听到
         String finalCode = code;
-        if ("speech_timeout".equals(finalCode) && !heardAnyAudio) finalCode = "no_speech";
+        if ("speech_timeout".equals(finalCode) && !engineHeard()) finalCode = "no_speech";
         emit(sid, "error", errObj(finalCode, androidCode, msg));
         emit(sid, "state", stateObj("ended", usingOnDevice));
         destroyLater(sid);
@@ -646,7 +569,7 @@ public class XySpeechPlugin extends Plugin {
         void onLevel(int db);
     }
 
-    // 直接录 0.7 秒估算麦克风电平，区分“麦克风没声音”与“系统语音服务没接收声音”
+    // 直接录 0.7 秒估算麦克风电平（仅在识别失败、识别器已销毁后执行，不与引擎抢麦）
     private void micTestAsync(final LevelCb cb) {
         Thread th = new Thread(
             () -> {
@@ -737,20 +660,12 @@ public class XySpeechPlugin extends Plugin {
         public void onReadyForSpeech(Bundle params) {
             if (!alive(sid, g)) return;
             readySeen = true;
+            if (readyTimeout != null) {
+                main.removeCallbacks(readyTimeout);
+                readyTimeout = null;
+            }
             traceAdd("ready");
             emit(sid, "state", stateObj("ready", usingOnDevice));
-
-            // 兜底 B：就绪后 15 秒仍没听到任何声音/部分结果 → 换引擎尝试
-            removeFirstSpeechTimeout();
-            firstSpeechTimeout =
-                () -> {
-                    firstSpeechTimeout = null;
-                    if (alive(sid, g) && !attemptFinished && !attemptHeard && lastPartial.isEmpty()) {
-                        String code = heardAnyAudio ? "speech_timeout" : "no_speech";
-                        failAttempt(sid, code, 6, "no speech detected in 15s");
-                    }
-                };
-            main.postDelayed(firstSpeechTimeout, FIRST_SPEECH_WAIT_MS);
         }
 
         @Override
@@ -758,7 +673,7 @@ public class XySpeechPlugin extends Plugin {
             if (!alive(sid, g)) return;
             speechDetected = true;
             attemptHeard = true;
-            removeFirstSpeechTimeout();
+            removeTimers();
             traceAdd("speech");
             emit(sid, "state", stateObj("speech", usingOnDevice));
         }
@@ -777,9 +692,14 @@ public class XySpeechPlugin extends Plugin {
             if (level >= 8) {
                 speechDetected = true;
                 attemptHeard = true;
-                removeFirstSpeechTimeout();
+                removeTimers();
             }
-            // 独立 AudioMonitor 已驱动 rms 事件，此处只补引擎上报峰值，避免重复刷 UI
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastRmsEmit < 90) return;
+            lastRmsEmit = now;
+            JSObject o = new JSObject();
+            o.put("level", level);
+            emit(sid, "rms", o);
         }
 
         @Override
@@ -790,14 +710,14 @@ public class XySpeechPlugin extends Plugin {
             if (!alive(sid, g)) return;
             traceAdd("endOfSpeech");
             listening = false;
-            removeFirstSpeechTimeout();
+            removeTimers();
             emit(sid, "state", stateObj("endOfSpeech", usingOnDevice));
 
-            // 兜底 C：说完后 8 秒仍没有最终结果/错误 → 换下一个引擎
+            // 兜底 C：说完后 9 秒仍没有最终结果/错误 → 换下一个引擎
             main.postDelayed(
                 () -> {
                     if (alive(sid, g) && !attemptFinished) {
-                        failAttempt(sid, "no_result", -3, "no result 8s after end of speech");
+                        failAttempt(sid, "no_result", -3, "no result 9s after end of speech");
                     }
                 },
                 RESULT_WAIT_MS
@@ -811,7 +731,7 @@ public class XySpeechPlugin extends Plugin {
             if (t != null && !t.isEmpty() && !t.equals(lastPartial)) {
                 speechDetected = true;
                 attemptHeard = true;
-                removeFirstSpeechTimeout();
+                removeTimers();
                 if (!partialTraced) {
                     partialTraced = true;
                     traceAdd("partial");
@@ -872,8 +792,6 @@ public class XySpeechPlugin extends Plugin {
         o.put("text", text == null ? "" : text);
         o.put("onDevice", onDevice);
         if (alternatives != null && !alternatives.isEmpty()) {
-            JSObject arr = new JSObject();
-            // JSObject 不直接支持数组，用 JSON 字符串交给前端解析
             o.put("alternativesJson", toJsonArray(alternatives));
         }
         return o;
@@ -895,7 +813,7 @@ public class XySpeechPlugin extends Plugin {
         o.put("androidCode", androidCode);
         o.put("message", message == null ? "" : message);
         o.put("trace", trace);
-        o.put("heard", heardAnyAudio || speechDetected || enginePeakLevel >= 10);
+        o.put("heard", engineHeard());
         o.put("peak", enginePeakLevel);
         o.put("micDb", micDb);
         o.put("micPeakDb", micPeakDb);

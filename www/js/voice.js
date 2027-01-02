@@ -114,11 +114,9 @@
     if (info.engine !== undefined) parts.push('引擎 ' + shortEngine(info.engine));
     if (info.onDevice !== undefined) parts.push('离线识别' + (info.onDevice ? '可用' : '不支持'));
     if (info.heard !== undefined) parts.push('语音服务' + (info.heard ? '收到声音' : '未收到声音'));
+    if (typeof info.peak === 'number' && info.peak > 0) parts.push('引擎收音峰值 ' + info.peak + '%');
     if (typeof info.micDb === 'number' && info.micDb !== -2) {
-      parts.push(info.micDb === -1 ? '麦克风自检失败' : '麦克风电平 ' + info.micDb + 'dB' + (info.micDb > -45 ? '（有声音）' : '（近乎无声）'));
-    }
-    if (typeof info.micPeakDb === 'number' && info.micPeakDb !== -2 && info.micPeakDb !== info.micDb) {
-      parts.push('峰值 ' + info.micPeakDb + 'dB');
+      parts.push(info.micDb === -1 ? '失败后麦克风自检失败' : '失败后麦克风自检 ' + info.micDb + 'dB' + (info.micDb > -45 ? '（有声音）' : '（环境安静）'));
     }
     if (info.trace) parts.push('过程 ' + info.trace);
     return parts.join(' ｜ ');
