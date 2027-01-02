@@ -1,1 +1,422 @@
-KGZ1bmN0aW9uICgpIHsKICBjb25zdCBYWSA9IHdpbmRvdy5YWSA9IHdpbmRvdy5YWSB8fCB7fTsKICBjb25zdCBQUkVGSVggPSAneHl2Lic7CiAgY29uc3QgREVGQVVMVFMgPSB7CiAgICBkYWlseU5ldzogMjAsCiAgICBkYWlseVJldmlld0xpbWl0OiAxMDAsCiAgICBkaWN0YXRpb25MaW1pdDogMjAsCiAgICBpbnRlcnZhbHM6IFsxLCAyLCA0LCA3LCAxNSwgMzBdLAogICAgYWxnb3JpdGhtOiAnZWJiaW5naGF1cycsCiAgICBkZWZhdWx0TW9kZTogJ2NhcmQnLAogICAgc2h1ZmZsZTogZmFsc2UsCiAgICBhdXRvU3BlYWs6IGZhbHNlLCAgICAgLy8g57+75byA5Y2h54mHIC8g5pi+56S66Iux5paH5pe26Ieq5Yqo5Y+R6Z+zCiAgICBhdXRvU3BlYWtOZXc6IHRydWUsICAgLy8g5q+P6YGH5Yiw5LiA5Liq5paw5Y2V6K+N77yI5Y2h54mH5Ye6546w44CB6Iux5paH5Y+v6KeB5pe277yJ6Ieq5Yqo5pyX6K+7CiAgICBzaG93UGhvbmV0aWM6IHRydWUsCiAgICB0aGVtZTogJ2xpZ2h0JywKICAgIC8vIOiHquWumuS5ieiDjOaZr++8iOWbvueJh+acrOS9k+WtmOWcqOeLrOeri+mUriBiZ0ltYWdlIOS4re+8jOS4jeaUvui/myBzZXR0aW5nc++8jOmBv+WFjeavj+asoeS/neWtmOiuvue9rumDvemHjeWGmeWkp+Wtl+espuS4su+8iQogICAgYmdPcGFjaXR5OiAxMDAsICAgLy8g6IOM5pmv5Zu+5LiN6YCP5piO5bqmIDAtMTAwCiAgICBjYXJkT3BhY2l0eTogMTAwLCAvLyDljaHniYcv6aG25qCPL+W6leagj+S4jemAj+aYjuW6piAwLTEwMAogICAgYmdCbHVyOiAwLCAgICAgICAgLy8g6IOM5pmv5qih57OK5YOP57SgIDAtMzAKICAgIC8vIOaJi+WGmeaooeW8jwogICAgaGFuZExhbmRzY2FwZTogdHJ1ZSwgLy8g6L+b5YWl5omL5YaZ5qih5byP5pe26Ieq5Yqo5qiq5bGPCiAgICBoYW5kT0NSOiB0cnVlLCAgICAgICAvLyDmiYvlhpnlkI7lkK/nlKjmnKzlnLDor4bliKvvvIhUZXNzZXJhY3TvvIkKICAgIC8vIOefreaXtuiusOW/huW3qeWbuiArIOS4jeeGn+WNleivjembhgogICAgc2hvcnRTdGVwczogWzUsIDMwXSwgLy8g5paw6K+NL+etlOmUmeivjeeahOefreaXtuWkjeS5oOmXtOmalO+8iOWIhumSn++8iQogICAgc3VycHJpc2VSYXRlOiAxNSwgICAgLy8g5oq95qOA5q+U5L6L77ya5q+P5qyh6Zif5YiX5Lit5re35YWlICUg55qE5bey5a2m5pen6K+NCiAgICBzaGFreUdyYWR1YXRlOiA1LCAgICAvLyDkuI3nhp/pm4bnp7vlh7rmiYDpnIDjgIzov57nu63nrZTlr7njgI3mrKHmlbAKICAgIHNoYWt5Qm9vc3Q6IDMsICAgICAgIC8vIOavj+asoemineWkluWKoOe7g+eahOS4jeeGn+ivjeaVsOmHjwogICAgLy8g6IOM5Y2V6K+N5o+Q6YaS77yI5pys5Zyw6YCa55+l77yJCiAgICByZW1pbmRlckVuYWJsZWQ6IHRydWUsCiAgICByZW1pbmRlclRpbWU6ICcyMDowMCcKICB9OwogIGNvbnN0IEJVSUxUSU5fR1JPVVAgPSB7IGlkOiAnYnVpbHRpbicsIG5hbWU6ICfliJ3kuK3or77moIcgMTYwMCDor40nLCBidWlsdGluOiB0cnVlLCBlbmFibGVkOiB0cnVlLCBjcmVhdGVkOiAwIH07CiAgY29uc3QgQlVJTFRJTl9HUk9VUF9JRCA9ICdidWlsdGluJzsKCiAgZnVuY3Rpb24gdWlkKHByZWZpeCkgewogICAgcmV0dXJuIHByZWZpeCArIERhdGUubm93KCkudG9TdHJpbmcoMzYpICsgTWF0aC5mbG9vcihNYXRoLnJhbmRvbSgpICogMWU2KS50b1N0cmluZygzNik7CiAgfQoKICBjb25zdCBzdG9yZSA9IHsKICAgIHByZWZpeDogUFJFRklYLAogICAgZ2V0KGtleSwgZGVmKSB7CiAgICAgIHRyeSB7CiAgICAgICAgY29uc3QgcmF3ID0gbG9jYWxTdG9yYWdlLmdldEl0ZW0oUFJFRklYICsga2V5KTsKICAgICAgICByZXR1cm4gcmF3ID09IG51bGwgPyBkZWYgOiBKU09OLnBhcnNlKHJhdyk7CiAgICAgIH0gY2F0Y2ggKGUpIHsgcmV0dXJuIGRlZjsgfQogICAgfSwKICAgIHNldChrZXksIHZhbCkgewogICAgICB0cnkgewogICAgICAgIGxvY2FsU3RvcmFnZS5zZXRJdGVtKFBSRUZJWCArIGtleSwgSlNPTi5zdHJpbmdpZnkodmFsKSk7CiAgICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgICBjb25zb2xlLndhcm4oJ1tzdG9yZV0g5YaZ5YWl5aSx6LSlJywga2V5LCBlKTsKICAgICAgICBpZiAodHlwZW9mIFhZLnVpICE9PSAndW5kZWZpbmVkJyAmJiBYWS51aS50b2FzdCkgewogICAgICAgICAgWFkudWkudG9hc3Qoa2V5ID09PSAnYmdJbWFnZScKICAgICAgICAgICAgPyAn6IOM5pmv5Zu+6L+H5aSn77yM5pys5Zyw5a2Y5YKo5LiN6Laz77yM6K+35o2i5LiA5byg6L6D5bCP55qE5Zu+54mHJwogICAgICAgICAgICA6ICfmnKzlnLDlrZjlgqjnqbrpl7TkuI3otrPvvIzor7fnp7vpmaTog4zmma/lm77miJbnsr7nroDor43lupMnLCAzMjAwKTsKICAgICAgICB9CiAgICAgIH0KICAgICAgcmV0dXJuIHZhbDsKICAgIH0sCiAgICAvLyDmuIXnqbrmnKzlupTnlKjlkb3lkI3nqbrpl7TkuIvnmoTmiYDmnInplK7vvIjnlKjkuo7ku47lpIfku73mgaLlpI3vvIzpgb/lhY3mrovnlZnml6fmlbDmja7vvIkKICAgIGNsZWFyQWxsKCkgeyB0aGlzLmtleXMoKS5mb3JFYWNoKGsgPT4gbG9jYWxTdG9yYWdlLnJlbW92ZUl0ZW0oUFJFRklYICsgaykpOyB9LAogICAgcmVtb3ZlKGtleSkgeyBsb2NhbFN0b3JhZ2UucmVtb3ZlSXRlbShQUkVGSVggKyBrZXkpOyB9LAogICAga2V5cygpIHsKICAgICAgY29uc3Qgb3V0ID0gW107CiAgICAgIGZvciAobGV0IGkgPSAwOyBpIDwgbG9jYWxTdG9yYWdlLmxlbmd0aDsgaSsrKSB7CiAgICAgICAgY29uc3QgayA9IGxvY2FsU3RvcmFnZS5rZXkoaSk7CiAgICAgICAgaWYgKGsgJiYgay5zdGFydHNXaXRoKFBSRUZJWCkpIG91dC5wdXNoKGsuc2xpY2UoUFJFRklYLmxlbmd0aCkpOwogICAgICB9CiAgICAgIHJldHVybiBvdXQ7CiAgICB9LAogICAgcmF3OiBsb2NhbFN0b3JhZ2UsCgogICAgLy8gPT09PT0g6K6+572uID09PT09CiAgICBnZXRTZXR0aW5ncygpIHsgcmV0dXJuIE9iamVjdC5hc3NpZ24oe30sIERFRkFVTFRTLCB0aGlzLmdldCgnc2V0dGluZ3MnLCB7fSkpOyB9LAogICAgc2V0U2V0dGluZ3MocGF0Y2gpIHsKICAgICAgY29uc3QgbmV4dCA9IE9iamVjdC5hc3NpZ24odGhpcy5nZXRTZXR0aW5ncygpLCBwYXRjaCk7CiAgICAgIHRoaXMuc2V0KCdzZXR0aW5ncycsIG5leHQpOwogICAgICBYWS5wbHVnaW5zICYmIFhZLnBsdWdpbnMuY2FsbEhvb2soJ29uU2V0dGluZ3NDaGFuZ2VkJywgbmV4dCk7CiAgICAgIHJldHVybiBuZXh0OwogICAgfSwKICAgIGRlZmF1bHRTZXR0aW5nczogREVGQVVMVFMsCgogICAgLy8gPT09PT0g6K+N5bqT5YiG57uEID09PT09CiAgICAvLyBncm91cHM6IFt7aWQsIG5hbWUsIGJ1aWx0aW4/LCBlbmFibGVkLCBjcmVhdGVkfV0g77ybZW5hYmxlZD1mYWxzZSDnmoTor43lupPkuI3lj4LkuI7lrabkuaAv5aSN5LmgL+m7mOWGmQogICAgZW5zdXJlR3JvdXBzKCkgewogICAgICBsZXQgZ3JvdXBzID0gdGhpcy5nZXQoJ2dyb3VwcycsIG51bGwpOwogICAgICBsZXQgY2hhbmdlZCA9IGZhbHNlOwogICAgICBpZiAoIUFycmF5LmlzQXJyYXkoZ3JvdXBzKSkgeyBncm91cHMgPSBbXTsgY2hhbmdlZCA9IHRydWU7IH0KICAgICAgaWYgKCFncm91cHMuc29tZShnID0+IGcuaWQgPT09IEJVSUxUSU5fR1JPVVBfSUQpKSB7CiAgICAgICAgZ3JvdXBzLnVuc2hpZnQoT2JqZWN0LmFzc2lnbih7fSwgQlVJTFRJTl9HUk9VUCkpOwogICAgICAgIGNoYW5nZWQgPSB0cnVlOwogICAgICB9CiAgICAgIGdyb3Vwcy5mb3JFYWNoKGcgPT4gewogICAgICAgIGlmICh0eXBlb2YgZy5lbmFibGVkICE9PSAnYm9vbGVhbicpIHsgZy5lbmFibGVkID0gdHJ1ZTsgY2hhbmdlZCA9IHRydWU7IH0KICAgICAgICBpZiAoIWcubmFtZSkgeyBnLm5hbWUgPSBnLmJ1aWx0aW4gPyBCVUlMVElOX0dST1VQLm5hbWUgOiAn5pyq5ZG95ZCN6K+N5bqTJzsgY2hhbmdlZCA9IHRydWU7IH0KICAgICAgfSk7CiAgICAgIC8vIOaXp+eJiOiHquWumuS5ieWNleivjeayoeacieWIhue7hCDihpIg5b2S5YWl44CM5oiR55qE6K+N5bqT44CNCiAgICAgIGNvbnN0IGN1c3RvbSA9IHRoaXMuZ2V0KCdjdXN0b21Xb3JkcycsIFtdKTsKICAgICAgbGV0IGhhc1VuZ3JvdXBlZCA9IGZhbHNlOwogICAgICBjdXN0b20uZm9yRWFjaCh3ID0+IHsgaWYgKCF3Lmdyb3VwSWQpIGhhc1VuZ3JvdXBlZCA9IHRydWU7IH0pOwogICAgICBpZiAoaGFzVW5ncm91cGVkKSB7CiAgICAgICAgbGV0IG1pbmUgPSBncm91cHMuZmluZChnID0+IGcuaWQgPT09ICdtaW5lJyk7CiAgICAgICAgaWYgKCFtaW5lKSB7IG1pbmUgPSB7IGlkOiAnbWluZScsIG5hbWU6ICfmiJHnmoTor43lupMnLCBlbmFibGVkOiB0cnVlLCBjcmVhdGVkOiBEYXRlLm5vdygpIH07IGdyb3Vwcy5wdXNoKG1pbmUpOyB9CiAgICAgICAgY3VzdG9tLmZvckVhY2godyA9PiB7IGlmICghdy5ncm91cElkKSB3Lmdyb3VwSWQgPSAnbWluZSc7IH0pOwogICAgICAgIHRoaXMuc2V0KCdncm91cHMnLCBncm91cHMpOwogICAgICAgIHRoaXMuc2V0KCdjdXN0b21Xb3JkcycsIGN1c3RvbSk7CiAgICAgICAgcmV0dXJuIGdyb3VwczsKICAgICAgfQogICAgICBpZiAoY2hhbmdlZCkgdGhpcy5zZXQoJ2dyb3VwcycsIGdyb3Vwcyk7CiAgICAgIHJldHVybiBncm91cHM7CiAgICB9LAogICAgZ2V0R3JvdXBzKCkgeyByZXR1cm4gdGhpcy5lbnN1cmVHcm91cHMoKS5tYXAoZyA9PiBPYmplY3QuYXNzaWduKHt9LCBnKSk7IH0sCiAgICBzYXZlR3JvdXBzKGxpc3QpIHsgdGhpcy5zZXQoJ2dyb3VwcycsIGxpc3QpOyByZXR1cm4gbGlzdDsgfSwKICAgIGdldEdyb3VwKGlkKSB7IHJldHVybiB0aGlzLmdldEdyb3VwcygpLmZpbmQoZyA9PiBnLmlkID09PSBpZCkgfHwgbnVsbDsgfSwKICAgIGVuYWJsZWRHcm91cElkcygpIHsKICAgICAgcmV0dXJuIG5ldyBTZXQodGhpcy5nZXRHcm91cHMoKS5maWx0ZXIoZyA9PiBnLmVuYWJsZWQgIT09IGZhbHNlKS5tYXAoZyA9PiBnLmlkKSk7CiAgICB9LAogICAgYWRkR3JvdXAobmFtZSkgewogICAgICBjb25zdCBncm91cHMgPSB0aGlzLmdldEdyb3VwcygpOwogICAgICBjb25zdCBnID0gewogICAgICAgIGlkOiB1aWQoJ2cnKSwKICAgICAgICBuYW1lOiBTdHJpbmcobmFtZSB8fCAnJykudHJpbSgpIHx8ICfmlrDor43lupMnLAogICAgICAgIGVuYWJsZWQ6IHRydWUsCiAgICAgICAgY3JlYXRlZDogRGF0ZS5ub3coKQogICAgICB9OwogICAgICBncm91cHMucHVzaChnKTsKICAgICAgdGhpcy5zYXZlR3JvdXBzKGdyb3Vwcyk7CiAgICAgIHJldHVybiBnOwogICAgfSwKICAgIHJlbmFtZUdyb3VwKGlkLCBuYW1lKSB7CiAgICAgIG5hbWUgPSBTdHJpbmcobmFtZSB8fCAnJykudHJpbSgpOwogICAgICBpZiAoIW5hbWUpIHRocm93IG5ldyBFcnJvcign5ZCN56ew5LiN6IO95Li656m6Jyk7CiAgICAgIGNvbnN0IGdyb3VwcyA9IHRoaXMuZ2V0R3JvdXBzKCk7CiAgICAgIGNvbnN0IGcgPSBncm91cHMuZmluZCh4ID0+IHguaWQgPT09IGlkKTsKICAgICAgaWYgKCFnKSB0aHJvdyBuZXcgRXJyb3IoJ+ivjeW6k+S4jeWtmOWcqCcpOwogICAgICBpZiAoZy5idWlsdGluKSB0aHJvdyBuZXcgRXJyb3IoJ+WGhee9ruivjeW6k+S4jeiDveaUueWQjScpOwogICAgICBnLm5hbWUgPSBuYW1lOwogICAgICB0aGlzLnNhdmVHcm91cHMoZ3JvdXBzKTsKICAgICAgcmV0dXJuIGc7CiAgICB9LAogICAgc2V0R3JvdXBFbmFibGVkKGlkLCBvbikgewogICAgICBjb25zdCBncm91cHMgPSB0aGlzLmdldEdyb3VwcygpOwogICAgICBjb25zdCBnID0gZ3JvdXBzLmZpbmQoeCA9PiB4LmlkID09PSBpZCk7CiAgICAgIGlmICghZykgcmV0dXJuIG51bGw7CiAgICAgIGcuZW5hYmxlZCA9ICEhb247CiAgICAgIHRoaXMuc2F2ZUdyb3Vwcyhncm91cHMpOwogICAgICBYWS5wbHVnaW5zICYmIFhZLnBsdWdpbnMuY2FsbEhvb2soJ29uR3JvdXBzQ2hhbmdlZCcsIHsgaWQsIGVuYWJsZWQ6IGcuZW5hYmxlZCB9KTsKICAgICAgcmV0dXJuIGc7CiAgICB9LAogICAgZGVmYXVsdEN1c3RvbUdyb3VwKCkgewogICAgICBjb25zdCBncm91cHMgPSB0aGlzLmdldEdyb3VwcygpOwogICAgICBsZXQgZyA9IGdyb3Vwcy5maW5kKHggPT4gIXguYnVpbHRpbik7CiAgICAgIGlmICghZykgewogICAgICAgIGcgPSB7IGlkOiB1aWQoJ2cnKSwgbmFtZTogJ+aIkeeahOivjeW6kycsIGVuYWJsZWQ6IHRydWUsIGNyZWF0ZWQ6IERhdGUubm93KCkgfTsKICAgICAgICBncm91cHMucHVzaChnKTsKICAgICAgICB0aGlzLnNhdmVHcm91cHMoZ3JvdXBzKTsKICAgICAgfQogICAgICByZXR1cm4gZzsKICAgIH0sCiAgICByZW1vdmVHcm91cChpZCkgewogICAgICBjb25zdCBncm91cHMgPSB0aGlzLmdldEdyb3VwcygpOwogICAgICBjb25zdCBnID0gZ3JvdXBzLmZpbmQoeCA9PiB4LmlkID09PSBpZCk7CiAgICAgIGlmICghZykgcmV0dXJuIDA7CiAgICAgIGlmIChnLmJ1aWx0aW4pIHRocm93IG5ldyBFcnJvcign5YaF572u6K+N5bqT5LiN6IO95Yig6ZmkJyk7CiAgICAgIGNvbnN0IHJlbW92ZWRJZHMgPSB0aGlzLmN1c3RvbVdvcmRzKCkuZmlsdGVyKHcgPT4gdy5ncm91cElkID09PSBpZCkubWFwKHcgPT4gdy5pZCk7CiAgICAgIHRoaXMuc2F2ZUdyb3Vwcyhncm91cHMuZmlsdGVyKHggPT4geC5pZCAhPT0gaWQpKTsKICAgICAgdGhpcy5zZXQoJ2N1c3RvbVdvcmRzJywgdGhpcy5jdXN0b21Xb3JkcygpLmZpbHRlcih3ID0+IHcuZ3JvdXBJZCAhPT0gaWQpKTsKICAgICAgaWYgKHJlbW92ZWRJZHMubGVuZ3RoKSB7CiAgICAgICAgY29uc3QgbWFwID0gdGhpcy5nZXRQcm9ncmVzcygpOwogICAgICAgIHJlbW92ZWRJZHMuZm9yRWFjaCh3aWQgPT4geyBkZWxldGUgbWFwW3dpZF07IH0pOwogICAgICAgIHRoaXMuc2V0UHJvZ3Jlc3MobWFwKTsKICAgICAgfQogICAgICBYWS5wbHVnaW5zICYmIFhZLnBsdWdpbnMuY2FsbEhvb2soJ29uV29yZHNDaGFuZ2VkJywgeyBhY3Rpb246ICdyZW1vdmVHcm91cCcsIGlkLCByZW1vdmVkOiByZW1vdmVkSWRzLmxlbmd0aCB9KTsKICAgICAgcmV0dXJuIHJlbW92ZWRJZHMubGVuZ3RoOwogICAgfSwKCiAgICAvLyA9PT09PSDljZXor40gPT09PT0KICAgIGJ1aWx0aW5Xb3JkczogW10sCiAgICBhc3luYyBsb2FkQnVpbHRpbigpIHsKICAgICAgY29uc3QgcmVzID0gYXdhaXQgZmV0Y2goJ2RhdGEvd29yZHMtMTYwMC5qc29uJyk7CiAgICAgIGNvbnN0IGRhdGEgPSBhd2FpdCByZXMuanNvbigpOwogICAgICB0aGlzLmJ1aWx0aW5Xb3JkcyA9IGRhdGEubWFwKHcgPT4gKHsKICAgICAgICBpZDogJ2InICsgdy5pZCwKICAgICAgICB3b3JkOiB3LndvcmQsCiAgICAgICAgcGhvbmV0aWM6IHcucGhvbmV0aWMgfHwgJycsCiAgICAgICAgcG9zOiB3LnBvcyB8fCAnJywKICAgICAgICBtZWFuaW5nOiB3Lm1lYW5pbmcgfHwgJycsCiAgICAgICAgZ3JvdXBJZDogQlVJTFRJTl9HUk9VUF9JRCwKICAgICAgICB0eXBlOiAnd29yZCcsCiAgICAgICAgc291cmNlOiAnYnVpbHRpbicKICAgICAgfSkpOwogICAgICByZXR1cm4gdGhpcy5idWlsdGluV29yZHM7CiAgICB9LAogICAgY3VzdG9tV29yZHMoKSB7IHJldHVybiB0aGlzLmdldCgnY3VzdG9tV29yZHMnLCBbXSk7IH0sCiAgICBnZXRXb3JkcygpIHsKICAgICAgdGhpcy5lbnN1cmVHcm91cHMoKTsKICAgICAgcmV0dXJuIHRoaXMuYnVpbHRpbldvcmRzLmNvbmNhdCh0aGlzLmN1c3RvbVdvcmRzKCkpOwogICAgfSwKICAgIC8vIOS7heOAjOW3suWQr+eUqOOAjeivjeW6k+S4reeahOWNleivje+8muWtpuS5oOOAgeWkjeS5oOOAgem7mOWGmeOAgee7n+iuoemDveS7peatpOS4uuWHhgogICAgZ2V0QWN0aXZlV29yZHMoKSB7CiAgICAgIGNvbnN0IGlkcyA9IHRoaXMuZW5hYmxlZEdyb3VwSWRzKCk7CiAgICAgIHJldHVybiB0aGlzLmdldFdvcmRzKCkuZmlsdGVyKHcgPT4gaWRzLmhhcyh3Lmdyb3VwSWQpKTsKICAgIH0sCiAgICBnZXRXb3JkKGlkKSB7IHJldHVybiB0aGlzLmdldFdvcmRzKCkuZmluZCh3ID0+IFN0cmluZyh3LmlkKSA9PT0gU3RyaW5nKGlkKSkgfHwgbnVsbDsgfSwKICAgIF9pZFNlcTogMCwKICAgIG1ha2VXb3JkKG9iaiwgZ3JvdXBJZCkgewogICAgICBjb25zdCB3b3JkID0gU3RyaW5nKG9iai53b3JkIHx8ICcnKS50cmltKCk7CiAgICAgIC8vIOiHquWinuW6j+WPt+WFnOW6le+8muaJuemHj+WvvOWFpeWQjOS4gOavq+enkuWGheS5n+e7neS4jeS6p+eUn+mHjeWkjSBpZO+8iOi/m+W6puaMiSBpZCDmmKDlsITvvIzph43lpI3kvJrlr7zoh7Tov5vluqbplJnkubHvvIkKICAgICAgWFkuc3RvcmUuX2lkU2VxID0gKChYWS5zdG9yZS5faWRTZXEgfHwgMCkgKyAxKSAlIDFlNjsKICAgICAgcmV0dXJuIHsKICAgICAgICBpZDogb2JqLmlkIHx8ICgnYycgKyBEYXRlLm5vdygpLnRvU3RyaW5nKDM2KSArIFhZLnN0b3JlLl9pZFNlcS50b1N0cmluZygzNikgKyBNYXRoLmZsb29yKE1hdGgucmFuZG9tKCkgKiAxZTYpLnRvU3RyaW5nKDM2KSksCiAgICAgICAgd29yZCwKICAgICAgICBwaG9uZXRpYzogU3RyaW5nKG9iai5waG9uZXRpYyB8fCAnJykudHJpbSgpLAogICAgICAgIHBvczogU3RyaW5nKG9iai5wb3MgfHwgJycpLnRyaW0oKSwKICAgICAgICBtZWFuaW5nOiBTdHJpbmcob2JqLm1lYW5pbmcgfHwgJycpLnRyaW0oKSwKICAgICAgICBncm91cElkLAogICAgICAgIHR5cGU6IChvYmoudHlwZSA9PT0gJ3BocmFzZScgfHwgL1xzLy50ZXN0KHdvcmQpKSA/ICdwaHJhc2UnIDogJ3dvcmQnLAogICAgICAgIHNvdXJjZTogJ2N1c3RvbScKICAgICAgfTsKICAgIH0sCiAgICBhZGRXb3JkKG9iaikgewogICAgICB0aGlzLmVuc3VyZUdyb3VwcygpOwogICAgICBsZXQgZ3JvdXBJZCA9IG9iai5ncm91cElkOwogICAgICBpZiAoIWdyb3VwSWQgfHwgIXRoaXMuZ2V0R3JvdXAoZ3JvdXBJZCkpIGdyb3VwSWQgPSB0aGlzLmRlZmF1bHRDdXN0b21Hcm91cCgpLmlkOwogICAgICBjb25zdCB3ID0gdGhpcy5tYWtlV29yZChvYmosIGdyb3VwSWQpOwogICAgICBpZiAoIXcud29yZCB8fCAhdy5tZWFuaW5nKSB0aHJvdyBuZXcgRXJyb3IoJ+iLseaWh+WSjOS4reaWh+mHiuS5ieS4jeiDveS4uuepuicpOwogICAgICBjb25zdCBsaXN0ID0gdGhpcy5jdXN0b21Xb3JkcygpOwogICAgICBjb25zdCBrZXkgPSBzID0+IFN0cmluZyhzIHx8ICcnKS50cmltKCkudG9Mb3dlckNhc2UoKTsKICAgICAgaWYgKGxpc3Quc29tZSh4ID0+IHguZ3JvdXBJZCA9PT0gZ3JvdXBJZCAmJiBrZXkoeC53b3JkKSA9PT0ga2V5KHcud29yZCkpKSB7CiAgICAgICAgdGhyb3cgbmV3IEVycm9yKCfor6Xor43lupPkuK3lt7LlrZjlnKjov5nkuKrljZXor40nKTsKICAgICAgfQogICAgICBsaXN0LnB1c2godyk7CiAgICAgIHRoaXMuc2V0KCdjdXN0b21Xb3JkcycsIGxpc3QpOwogICAgICBYWS5wbHVnaW5zICYmIFhZLnBsdWdpbnMuY2FsbEhvb2soJ29uV29yZHNDaGFuZ2VkJywgeyBhY3Rpb246ICdhZGQnLCB3b3JkOiB3IH0pOwogICAgICByZXR1cm4gdzsKICAgIH0sCiAgICB1cGRhdGVXb3JkKGlkLCBwYXRjaCkgewogICAgICBjb25zdCBsaXN0ID0gdGhpcy5jdXN0b21Xb3JkcygpOwogICAgICBjb25zdCB3ID0gbGlzdC5maW5kKHggPT4gU3RyaW5nKHguaWQpID09PSBTdHJpbmcoaWQpKTsKICAgICAgaWYgKCF3KSB0aHJvdyBuZXcgRXJyb3IoJ+WPquiDveS/ruaUueiHquWumuS5ieivjeW6k+S4reeahOWNleivjScpOwogICAgICBpZiAocGF0Y2guZ3JvdXBJZCAmJiAhdGhpcy5nZXRHcm91cChwYXRjaC5ncm91cElkKSkgdGhyb3cgbmV3IEVycm9yKCfnm67moIfor43lupPkuI3lrZjlnKgnKTsKICAgICAgT2JqZWN0LmFzc2lnbih3LCBwYXRjaCk7CiAgICAgIGlmIChwYXRjaC53b3JkICE9PSB1bmRlZmluZWQgJiYgcGF0Y2gudHlwZSA9PT0gdW5kZWZpbmVkKSB3LnR5cGUgPSAvXHMvLnRlc3QoU3RyaW5nKHcud29yZCB8fCAnJykudHJpbSgpKSA/ICdwaHJhc2UnIDogJ3dvcmQnOwogICAgICB0aGlzLnNldCgnY3VzdG9tV29yZHMnLCBsaXN0KTsKICAgICAgWFkucGx1Z2lucyAmJiBYWS5wbHVnaW5zLmNhbGxIb29rKCdvbldvcmRzQ2hhbmdlZCcsIHsgYWN0aW9uOiAndXBkYXRlJywgd29yZDogdyB9KTsKICAgICAgcmV0dXJuIHc7CiAgICB9LAogICAgcmVtb3ZlV29yZChpZCkgewogICAgICBjb25zdCBsaXN0ID0gdGhpcy5jdXN0b21Xb3JkcygpLmZpbHRlcih4ID0+IFN0cmluZyh4LmlkKSAhPT0gU3RyaW5nKGlkKSk7CiAgICAgIHRoaXMuc2V0KCdjdXN0b21Xb3JkcycsIGxpc3QpOwogICAgICBjb25zdCBtYXAgPSB0aGlzLmdldFByb2dyZXNzKCk7CiAgICAgIGlmIChtYXBbaWRdKSB7IGRlbGV0ZSBtYXBbaWRdOyB0aGlzLnNldFByb2dyZXNzKG1hcCk7IH0KICAgICAgWFkucGx1Z2lucyAmJiBYWS5wbHVnaW5zLmNhbGxIb29rKCdvbldvcmRzQ2hhbmdlZCcsIHsgYWN0aW9uOiAncmVtb3ZlJywgaWQgfSk7CiAgICB9LAogICAgLy8g5om56YeP5Yig6Zmk6Ieq5a6a5LmJ5Y2V6K+N77yI5YaF572u6K+N5LiN5Y+X5b2x5ZON77yJ77yM5ZCM5pe25riF5o6J5a+55bqU6L+b5bqmCiAgICByZW1vdmVXb3JkcyhpZHMpIHsKICAgICAgY29uc3QgZGVsID0gbmV3IFNldCgoaWRzIHx8IFtdKS5tYXAoU3RyaW5nKSk7CiAgICAgIGNvbnN0IGxpc3QgPSB0aGlzLmN1c3RvbVdvcmRzKCk7CiAgICAgIGNvbnN0IHJlbW92ZWQgPSBsaXN0LmZpbHRlcih3ID0+IGRlbC5oYXMoU3RyaW5nKHcuaWQpKSkubWFwKHcgPT4gdy5pZCk7CiAgICAgIGlmICghcmVtb3ZlZC5sZW5ndGgpIHJldHVybiAwOwogICAgICBjb25zdCByc2V0ID0gbmV3IFNldChyZW1vdmVkLm1hcChTdHJpbmcpKTsKICAgICAgdGhpcy5zZXQoJ2N1c3RvbVdvcmRzJywgbGlzdC5maWx0ZXIodyA9PiAhcnNldC5oYXMoU3RyaW5nKHcuaWQpKSkpOwogICAgICBjb25zdCBtYXAgPSB0aGlzLmdldFByb2dyZXNzKCk7CiAgICAgIGxldCBjaGFuZ2VkID0gZmFsc2U7CiAgICAgIHJlbW92ZWQuZm9yRWFjaChpZCA9PiB7IGlmIChtYXBbaWRdKSB7IGRlbGV0ZSBtYXBbaWRdOyBjaGFuZ2VkID0gdHJ1ZTsgfSB9KTsKICAgICAgaWYgKGNoYW5nZWQpIHRoaXMuc2V0UHJvZ3Jlc3MobWFwKTsKICAgICAgWFkucGx1Z2lucyAmJiBYWS5wbHVnaW5zLmNhbGxIb29rKCdvbldvcmRzQ2hhbmdlZCcsIHsgYWN0aW9uOiAnYmF0Y2hSZW1vdmUnLCBpZHM6IHJlbW92ZWQgfSk7CiAgICAgIHJldHVybiByZW1vdmVkLmxlbmd0aDsKICAgIH0sCiAgICAvLyDmibnph4/np7vliqjoh6rlrprkuYnljZXor43liLDlj6bkuIDkuKroh6rlrprkuYnor43lupMKICAgIG1vdmVXb3JkcyhpZHMsIGdyb3VwSWQpIHsKICAgICAgY29uc3QgdGFyZ2V0ID0gdGhpcy5nZXRHcm91cChncm91cElkKTsKICAgICAgaWYgKCF0YXJnZXQgfHwgdGFyZ2V0LmJ1aWx0aW4pIHRocm93IG5ldyBFcnJvcign6K+36YCJ5oup6Ieq5a6a5LmJ6K+N5bqTJyk7CiAgICAgIGNvbnN0IHNldCA9IG5ldyBTZXQoKGlkcyB8fCBbXSkubWFwKFN0cmluZykpOwogICAgICBjb25zdCBsaXN0ID0gdGhpcy5jdXN0b21Xb3JkcygpOwogICAgICBsZXQgbiA9IDA7CiAgICAgIGxpc3QuZm9yRWFjaCh3ID0+IHsKICAgICAgICBpZiAoc2V0LmhhcyhTdHJpbmcody5pZCkpICYmIHcuZ3JvdXBJZCAhPT0gZ3JvdXBJZCkgeyB3Lmdyb3VwSWQgPSBncm91cElkOyBuKys7IH0KICAgICAgfSk7CiAgICAgIGlmIChuKSB7CiAgICAgICAgdGhpcy5zZXQoJ2N1c3RvbVdvcmRzJywgbGlzdCk7CiAgICAgICAgWFkucGx1Z2lucyAmJiBYWS5wbHVnaW5zLmNhbGxIb29rKCdvbldvcmRzQ2hhbmdlZCcsIHsgYWN0aW9uOiAnbW92ZScsIGlkczogQXJyYXkuZnJvbShzZXQpLCBncm91cElkIH0pOwogICAgICB9CiAgICAgIHJldHVybiBuOwogICAgfSwKICAgIC8vIEltcG9ydDogcGxhaW4gdGV4dCAod29yZCBUQUIgbWVhbmluZyAvIHdvcmQsbWVhbmluZyAvIHdvcmQgfCBtZWFuaW5nKSwgSlNPTiBhcnJheSwgQ1NWCiAgICBwYXJzZVdvcmRzKHRleHQpIHsKICAgICAgdGV4dCA9IFN0cmluZyh0ZXh0IHx8ICcnKS5yZXBsYWNlKC9eXHVGRUZGLywgJycpLnRyaW0oKTsKICAgICAgaWYgKCF0ZXh0KSByZXR1cm4gW107CiAgICAgIGlmICh0ZXh0WzBdID09PSAnWycgfHwgdGV4dFswXSA9PT0gJ3snKSB7CiAgICAgICAgbGV0IGRhdGEgPSBKU09OLnBhcnNlKHRleHQpOwogICAgICAgIGlmIChkYXRhICYmICFBcnJheS5pc0FycmF5KGRhdGEpICYmIEFycmF5LmlzQXJyYXkoZGF0YS53b3JkcykpIGRhdGEgPSBkYXRhLndvcmRzOwogICAgICAgIGlmICghQXJyYXkuaXNBcnJheShkYXRhKSkgdGhyb3cgbmV3IEVycm9yKCdKU09OIOmcgOS4uuWNleivjeaVsOe7hCcpOwogICAgICAgIHJldHVybiBkYXRhLm1hcChvID0+ICh7CiAgICAgICAgICB3b3JkOiBvLndvcmQgfHwgby5lbiB8fCAnJywKICAgICAgICAgIHBob25ldGljOiBvLnBob25ldGljIHx8IG8uaXBhIHx8ICcnLAogICAgICAgICAgcG9zOiBvLnBvcyB8fCAnJywKICAgICAgICAgIG1lYW5pbmc6IG8ubWVhbmluZyB8fCBvLmNuIHx8IG8udHJhbnNsYXRpb24gfHwgJycsCiAgICAgICAgICB0eXBlOiBvLnR5cGUgfHwgJycKICAgICAgICB9KSkuZmlsdGVyKG8gPT4gby53b3JkICYmIG8ubWVhbmluZyk7CiAgICAgIH0KICAgICAgY29uc3Qgb3V0ID0gW107CiAgICAgIHRleHQuc3BsaXQoL1xyP1xuLykuZm9yRWFjaChsaW5lID0+IHsKICAgICAgICBsaW5lID0gbGluZS50cmltKCk7CiAgICAgICAgaWYgKCFsaW5lKSByZXR1cm47CiAgICAgICAgLy8g5Y+q6Lez6L+H55yf5q2j55qE6KGo5aS06KGM77yI56ys5LqM5YiX5piv44CM6YeK5LmJIC8g5Lit5paH44CN562J6KGo5aS06K+N77yJ77yMCiAgICAgICAgLy8g5ZCm5YiZ6K+N6KGo6YeM55qEICJ3b3JkIiDkuI4gIkVuZ2xpc2giIOS4pOS4quecn+WunuivjeadoeS8muiiq+ivr+WIoAogICAgICAgIGlmICgvXih3b3JkfOWNleivjXzoi7Hmlod8ZW58ZW5nbGlzaClbLFx0fF0vaS50ZXN0KGxpbmUpKSB7CiAgICAgICAgICBjb25zdCBoZWFkID0gbGluZS5zcGxpdCgvWyxcdHxdLykubWFwKHMgPT4gcy50cmltKCkudG9Mb3dlckNhc2UoKSk7CiAgICAgICAgICBpZiAoaGVhZC5sZW5ndGggPj0gMiAmJiAvXihtZWFuaW5nfHRyYW5zbGF0aW9ufGNufOS4reaWh3zph4rkuYl85oSP5oCdfOe/u+ivkXzop6Pph4p86K+N5oCnKSQvLnRlc3QoaGVhZFsxXSkpIHJldHVybjsKICAgICAgICB9CiAgICAgICAgLy8g5a+85Ye65qC85byP77yIVEFCIOS4ieWIl++8ie+8muiLseaWhyA8VEFCPiDpn7PmoIcgPFRBQj4g6YeK5LmJIOKGkiDph43mlrDlr7zlhaXml7bov5jljp/pn7PmoIfvvIzpgb/lhY3pn7PmoIflubbov5vph4rkuYkKICAgICAgICBpZiAobGluZS5pbmNsdWRlcygnXHQnKSkgewogICAgICAgICAgY29uc3QgdHAgPSBsaW5lLnNwbGl0KCdcdCcpLm1hcChzID0+IHMudHJpbSgpKTsKICAgICAgICAgIGlmICh0cC5sZW5ndGggPj0gMyAmJiB0cFswXSAmJiB0cFsyXSkgewogICAgICAgICAgICBjb25zdCB3b3JkID0gdHBbMF07CiAgICAgICAgICAgIGNvbnN0IG1lYW5pbmcgPSB0cC5zbGljZSgyKS5qb2luKCcgJykudHJpbSgpOwogICAgICAgICAgICBjb25zdCBwbSA9IC9eKFthLXpBLVouLyYgXSs/XC4pLy5leGVjKG1lYW5pbmcpOwogICAgICAgICAgICBsZXQgcG9zID0gcG0gPyBwbVsxXS50cmltKCkgOiAnJzsKICAgICAgICAgICAgbGV0IHBob25ldGljID0gJyc7CiAgICAgICAgICAgIGlmICgvXlwvLitcLyR8XlxbLitcXSQvLnRlc3QodHBbMV0pKSB7CiAgICAgICAgICAgICAgcGhvbmV0aWMgPSB0cFsxXS5yZXBsYWNlKC9eXFt8XF0kfF5cL3xcLyQvZywgJycpLnRyaW0oKTsKICAgICAgICAgICAgfSBlbHNlIGlmICgvXlthLXpBLVouLyYgXSs/XC4kLy50ZXN0KHRwWzFdKSkgewogICAgICAgICAgICAgIHBvcyA9IHRwWzFdOyAvLyDor43mgKfliJfvvIhuLiAvIGFkdi4g562J77yJCiAgICAgICAgICAgIH0gZWxzZSBpZiAoIS9bXHU0ZTAwLVx1OWZmZl0vLnRlc3QodHBbMV0pKSB7CiAgICAgICAgICAgICAgcGhvbmV0aWMgPSB0cFsxXS5yZXBsYWNlKC9eXFt8XF0kfF5cL3xcLyQvZywgJycpLnRyaW0oKTsgLy8g6KO46Z+z5qCH77yI5a+85Ye65qC85byP5b6A6L+U77yJCiAgICAgICAgICAgIH0KICAgICAgICAgICAgb3V0LnB1c2goeyB3b3JkLCBwaG9uZXRpYywgcG9zLCBtZWFuaW5nLCB0eXBlOiAvXHMvLnRlc3Qod29yZCkgPyAncGhyYXNlJyA6ICd3b3JkJyB9KTsKICAgICAgICAgICAgcmV0dXJuOwogICAgICAgICAgfQogICAgICAgIH0KICAgICAgICAvLyDluLjop4Hoh6rlu7ror43ooajmoLzlvI/vvJroi7HmlocgKyDpn7PmoIfvvIgvLi4uLyDmiJYgWy4uLl3vvIkrIOivjeaApy/ph4rkuYkKICAgICAgICBjb25zdCBpcGFMaW5lID0gL14oW0EtWmEtel1bQS1aYS16J+KAmVwtXC4gXSo/KVxzKyhbXFsvXVteXF1cL117MSw4MH1bXF0vXSlccysoLispJC8uZXhlYyhsaW5lKTsKICAgICAgICBpZiAoaXBhTGluZSkgewogICAgICAgICAgY29uc3Qgd29yZCA9IGlwYUxpbmVbMV0udHJpbSgpOwogICAgICAgICAgY29uc3QgcGhvbmV0aWMgPSBpcGFMaW5lWzJdLnJlcGxhY2UoL15cW3xcXSR8XlwvfFwvJC9nLCAnJykudHJpbSgpOwogICAgICAgICAgY29uc3QgbWVhbmluZyA9IGlwYUxpbmVbM10udHJpbSgpOwogICAgICAgICAgY29uc3QgcG0gPSAvXihbYS16QS1aLi8mIF0rP1wuKS8uZXhlYyhtZWFuaW5nKTsKICAgICAgICAgIG91dC5wdXNoKHsgd29yZCwgcGhvbmV0aWMsIHBvczogcG0gPyBwbVsxXS50cmltKCkgOiAnJywgbWVhbmluZywgdHlwZTogL1xzLy50ZXN0KHdvcmQpID8gJ3BocmFzZScgOiAnd29yZCcgfSk7CiAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIGxldCBwYXJ0cyA9IGxpbmUuc3BsaXQoL1x0fFx8fCx877yMfFxzezIsfS8pLm1hcChzID0+IHMudHJpbSgpKS5maWx0ZXIoQm9vbGVhbik7CiAgICAgICAgaWYgKHBhcnRzLmxlbmd0aCA8IDIpIHsKICAgICAgICAgIC8vIOaUr+aMgeefreivre+8muiLseaWh+mDqOWIhu+8iOWPr+WQq+epuuagvO+8iSsg56m655m9ICsg5Lit5paH6YeK5LmJ77yM5aaCICJsb29rIGFmdGVyIOeFp+mhviIKICAgICAgICAgIGNvbnN0IG0gPSAvXihbQS1aYS16XVtBLVphLXon4oCZXC1cLiBdKj8pXHMrKFtcdTRlMDAtXHU5ZmE177yIKOOAkFxbXS4qKSQvLmV4ZWMobGluZSk7CiAgICAgICAgICBpZiAobSkgcGFydHMgPSBbbVsxXS50cmltKCksIG1bMl0udHJpbSgpXTsKICAgICAgICAgIGVsc2UgcGFydHMgPSBsaW5lLnNwbGl0KC9ccysvKTsKICAgICAgICB9CiAgICAgICAgaWYgKHBhcnRzLmxlbmd0aCA8IDIpIHJldHVybjsKICAgICAgICBjb25zdCB3b3JkID0gcGFydHNbMF07CiAgICAgICAgY29uc3QgbWVhbmluZyA9IHBhcnRzLnNsaWNlKDEpLmpvaW4oJyAnKTsKICAgICAgICBjb25zdCBwbSA9IC9eKFthLXpBLVouLyYgXSs/XC4pLy5leGVjKG1lYW5pbmcpOwogICAgICAgIG91dC5wdXNoKHsgd29yZCwgbWVhbmluZywgcGhvbmV0aWM6ICcnLCBwb3M6IHBtID8gcG1bMV0udHJpbSgpIDogJycsIHR5cGU6IC9ccy8udGVzdCh3b3JkKSA/ICdwaHJhc2UnIDogJ3dvcmQnIH0pOwogICAgICB9KTsKICAgICAgcmV0dXJuIG91dDsKICAgIH0sCiAgICAvLyBncm91cE9wdDogeyBncm91cElkIH0g5a+85YWl5Yiw5bey5pyJ6K+N5bqT77ybeyBuYW1lIH0g5paw5bu65LiA5Liq6K+N5bqT77yb6YO95LiN5Lyg5YiZ6L+b6buY6K6k6Ieq5a6a5LmJ6K+N5bqTCiAgICAvLyByZXBsYWNlPXRydWUg5pe25riF56m655uu5qCH6K+N5bqT5pen6K+N5Y+K5YW26L+b5bqm77yb5ZCM6K+N5bqT5YaF6YeN5aSN6K+N6Ieq5Yqo6Lez6L+H77yM6YG/5YWN6YeN5aSN5a+85YWl57+75YCNCiAgICBpbXBvcnRXb3Jkcyh0ZXh0LCByZXBsYWNlLCBncm91cE9wdCkgewogICAgICBncm91cE9wdCA9IGdyb3VwT3B0IHx8IHt9OwogICAgICBsZXQgcGF5bG9hZCA9IHsgdGV4dCwgcmVwbGFjZTogISFyZXBsYWNlLCBpbmNvbWluZzogdGhpcy5wYXJzZVdvcmRzKHRleHQpIH07CiAgICAgIGlmIChYWS5wbHVnaW5zICYmIFhZLnBsdWdpbnMuY2FsbEhvb2soJ2JlZm9yZUltcG9ydCcsIHBheWxvYWQpID09PSBmYWxzZSkgcmV0dXJuIFtdOwogICAgICBpZiAoIXBheWxvYWQuaW5jb21pbmcubGVuZ3RoKSB0aHJvdyBuZXcgRXJyb3IoJ+ayoeacieino+aekOWIsOacieaViOWNleivjScpOwogICAgICBsZXQgZ3JvdXAgPSBncm91cE9wdC5ncm91cElkID8gdGhpcy5nZXRHcm91cChncm91cE9wdC5ncm91cElkKSA6IG51bGw7CiAgICAgIGlmICghZ3JvdXApIGdyb3VwID0gZ3JvdXBPcHQubmFtZSA/IHRoaXMuYWRkR3JvdXAoZ3JvdXBPcHQubmFtZSkgOiB0aGlzLmRlZmF1bHRDdXN0b21Hcm91cCgpOwogICAgICBjb25zdCBhbGwgPSB0aGlzLmN1c3RvbVdvcmRzKCk7CiAgICAgIGlmIChwYXlsb2FkLnJlcGxhY2UpIHsKICAgICAgICBjb25zdCByZW1vdmVkID0gYWxsLmZpbHRlcih3ID0+IHcuZ3JvdXBJZCA9PT0gZ3JvdXAuaWQpLm1hcCh3ID0+IHcuaWQpOwogICAgICAgIGNvbnN0IHJlbWFpbiA9IGFsbC5maWx0ZXIodyA9PiB3Lmdyb3VwSWQgIT09IGdyb3VwLmlkKTsKICAgICAgICB0aGlzLnNldCgnY3VzdG9tV29yZHMnLCByZW1haW4pOwogICAgICAgIGlmIChyZW1vdmVkLmxlbmd0aCkgewogICAgICAgICAgY29uc3QgbWFwID0gdGhpcy5nZXRQcm9ncmVzcygpOwogICAgICAgICAgbGV0IGNoYW5nZWQgPSBmYWxzZTsKICAgICAgICAgIHJlbW92ZWQuZm9yRWFjaChpZCA9PiB7IGlmIChtYXBbaWRdKSB7IGRlbGV0ZSBtYXBbaWRdOyBjaGFuZ2VkID0gdHJ1ZTsgfSB9KTsKICAgICAgICAgIGlmIChjaGFuZ2VkKSB0aGlzLnNldFByb2dyZXNzKG1hcCk7CiAgICAgICAgfQogICAgICAgIFhZLnBsdWdpbnMgJiYgWFkucGx1Z2lucy5jYWxsSG9vaygnb25Xb3Jkc0NoYW5nZWQnLCB7IGFjdGlvbjogJ3JlcGxhY2UnLCBncm91cElkOiBncm91cC5pZCwgcmVtb3ZlZDogcmVtb3ZlZC5sZW5ndGggfSk7CiAgICAgIH0KICAgICAgY29uc3QgbGlzdCA9IHRoaXMuY3VzdG9tV29yZHMoKTsKICAgICAgY29uc3Qga2V5T2YgPSBzID0+IFN0cmluZyhzIHx8ICcnKS50cmltKCkudG9Mb3dlckNhc2UoKTsKICAgICAgY29uc3QgZXhpc3RpbmcgPSBuZXcgU2V0KGxpc3QuZmlsdGVyKHcgPT4gdy5ncm91cElkID09PSBncm91cC5pZCkubWFwKHcgPT4ga2V5T2Yody53b3JkKSkpOwogICAgICBjb25zdCBhZGRlZCA9IFtdLCBza2lwcGVkID0gW107CiAgICAgIHBheWxvYWQuaW5jb21pbmcuZm9yRWFjaChvID0+IHsKICAgICAgICBjb25zdCB3ID0gdGhpcy5tYWtlV29yZChPYmplY3QuYXNzaWduKHt9LCBvLCB7IGdyb3VwSWQ6IGdyb3VwLmlkIH0pLCBncm91cC5pZCk7CiAgICAgICAgaWYgKCF3LndvcmQgfHwgIXcubWVhbmluZykgcmV0dXJuOwogICAgICAgIGNvbnN0IGsgPSBrZXlPZih3LndvcmQpOwogICAgICAgIGlmIChleGlzdGluZy5oYXMoaykpIHsgc2tpcHBlZC5wdXNoKHcud29yZCk7IHJldHVybjsgfQogICAgICAgIGV4aXN0aW5nLmFkZChrKTsKICAgICAgICBsaXN0LnB1c2godyk7CiAgICAgICAgYWRkZWQucHVzaCh3KTsKICAgICAgfSk7CiAgICAgIGlmIChhZGRlZC5sZW5ndGgpIHsKICAgICAgICB0aGlzLnNldCgnY3VzdG9tV29yZHMnLCBsaXN0KTsKICAgICAgICBYWS5wbHVnaW5zICYmIFhZLnBsdWdpbnMuY2FsbEhvb2soJ29uV29yZHNDaGFuZ2VkJywgeyBhY3Rpb246ICdpbXBvcnQnLCBhZGRlZDogYWRkZWQubGVuZ3RoLCBza2lwcGVkOiBza2lwcGVkLmxlbmd0aCwgZ3JvdXBJZDogZ3JvdXAuaWQgfSk7CiAgICAgIH0KICAgICAgWFkucGx1Z2lucyAmJiBYWS5wbHVnaW5zLmNhbGxIb29rKCdhZnRlckltcG9ydCcsIHsgYWRkZWQsIHNraXBwZWQsIGdyb3VwLCByZXBsYWNlZDogISFwYXlsb2FkLnJlcGxhY2UgfSk7CiAgICAgIHJldHVybiBhZGRlZDsKICAgIH0sCiAgICBleHBvcnRXb3Jkcyhmb3JtYXQsIGdyb3VwSWQpIHsKICAgICAgbGV0IGxpc3QgPSB0aGlzLmdldFdvcmRzKCk7CiAgICAgIGlmIChncm91cElkICYmIGdyb3VwSWQgIT09ICdhbGwnKSBsaXN0ID0gbGlzdC5maWx0ZXIodyA9PiB3Lmdyb3VwSWQgPT09IGdyb3VwSWQpOwogICAgICBpZiAoZm9ybWF0ID09PSAnanNvbicpIHJldHVybiBKU09OLnN0cmluZ2lmeShsaXN0LCBudWxsLCAyKTsKICAgICAgcmV0dXJuIGxpc3QubWFwKHcgPT4gewogICAgICAgIGNvbnN0IHAgPSBTdHJpbmcody5wb3MgfHwgJycpLnRyaW0oKTsKICAgICAgICBjb25zdCBtID0gKHAgJiYgIVN0cmluZyh3Lm1lYW5pbmcgfHwgJycpLnN0YXJ0c1dpdGgocCkpID8gKHAgKyAnICcgKyB3Lm1lYW5pbmcpIDogU3RyaW5nKHcubWVhbmluZyB8fCAnJyk7CiAgICAgICAgcmV0dXJuIFt3LndvcmQsIHcucGhvbmV0aWMgfHwgJycsIG1dLmpvaW4oJ1x0Jyk7CiAgICAgIH0pLmpvaW4oJ1xuJyk7CiAgICB9LAoKICAgIC8vID09PT09IOi/m+W6piA9PT09PQogICAgZ2V0UHJvZ3Jlc3MoKSB7IHJldHVybiB0aGlzLmdldCgncHJvZ3Jlc3MnLCB7fSk7IH0sCiAgICBzZXRQcm9ncmVzcyhtYXApIHsgcmV0dXJuIHRoaXMuc2V0KCdwcm9ncmVzcycsIG1hcCk7IH0sCiAgICBnZXRSZWNvcmQoaWQpIHsgcmV0dXJuIHRoaXMuZ2V0UHJvZ3Jlc3MoKVtpZF0gfHwgbnVsbDsgfSwKICAgIHNldFJlY29yZChpZCwgcmVjKSB7CiAgICAgIGNvbnN0IG1hcCA9IHRoaXMuZ2V0UHJvZ3Jlc3MoKTsKICAgICAgbWFwW2lkXSA9IHJlYzsKICAgICAgdGhpcy5zZXRQcm9ncmVzcyhtYXApOwogICAgfSwKICAgIGNsZWFyUHJvZ3Jlc3MoKSB7IHRoaXMucmVtb3ZlKCdwcm9ncmVzcycpOyB9CiAgfTsKICBYWS5zdG9yZSA9IHN0b3JlOwp9KSgpOwo=
+(function () {
+  const XY = window.XY = window.XY || {};
+  const PREFIX = 'xyv.';
+  const DEFAULTS = {
+    dailyNew: 20,
+    dailyReviewLimit: 100,
+    dictationLimit: 20,
+    intervals: [1, 2, 4, 7, 15, 30],
+    algorithm: 'ebbinghaus',
+    defaultMode: 'card',
+    shuffle: false,
+    autoSpeak: false,     // 翻开卡片 / 显示英文时自动发音
+    autoSpeakNew: true,   // 每遇到一个新单词（卡片出现、英文可见时）自动朗读
+    showPhonetic: true,
+    theme: 'light',
+    // 自定义背景（图片本体存在独立键 bgImage 中，不放进 settings，避免每次保存设置都重写大字符串）
+    bgOpacity: 100,   // 背景图不透明度 0-100
+    cardOpacity: 100, // 卡片/顶栏/底栏不透明度 0-100
+    bgBlur: 0,        // 背景模糊像素 0-30
+    // 手写模式
+    handLandscape: true, // 进入手写模式时自动横屏
+    handOCR: true,       // 手写后启用本地识别（Tesseract）
+    // 短时记忆巩固 + 不熟单词集
+    shortSteps: [5, 30], // 新词/答错词的短时复习间隔（分钟）
+    surpriseRate: 15,    // 抽检比例：每次队列中混入 % 的已学旧词
+    shakyGraduate: 5,    // 不熟集移出所需「连续答对」次数
+    shakyBoost: 3,       // 每次额外加练的不熟词数量
+    // 背单词提醒（本地通知）
+    reminderEnabled: true,
+    reminderTime: '20:00'
+  };
+  const BUILTIN_GROUP = { id: 'builtin', name: '初中课标 1600 词', builtin: true, enabled: true, created: 0 };
+  const BUILTIN_GROUP_ID = 'builtin';
+
+  function uid(prefix) {
+    return prefix + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  }
+
+  const store = {
+    prefix: PREFIX,
+    get(key, def) {
+      try {
+        const raw = localStorage.getItem(PREFIX + key);
+        return raw == null ? def : JSON.parse(raw);
+      } catch (e) { return def; }
+    },
+    set(key, val) {
+      try {
+        localStorage.setItem(PREFIX + key, JSON.stringify(val));
+      } catch (e) {
+        console.warn('[store] 写入失败', key, e);
+        if (typeof XY.ui !== 'undefined' && XY.ui.toast) {
+          XY.ui.toast(key === 'bgImage'
+            ? '背景图过大，本地存储不足，请换一张较小的图片'
+            : '本地存储空间不足，请移除背景图或精简词库', 3200);
+        }
+      }
+      return val;
+    },
+    // 清空本应用命名空间下的所有键（用于从备份恢复，避免残留旧数据）
+    clearAll() { this.keys().forEach(k => localStorage.removeItem(PREFIX + k)); },
+    remove(key) { localStorage.removeItem(PREFIX + key); },
+    keys() {
+      const out = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(PREFIX)) out.push(k.slice(PREFIX.length));
+      }
+      return out;
+    },
+    raw: localStorage,
+
+    // ===== 设置 =====
+    getSettings() { return Object.assign({}, DEFAULTS, this.get('settings', {})); },
+    setSettings(patch) {
+      const next = Object.assign(this.getSettings(), patch);
+      this.set('settings', next);
+      XY.plugins && XY.plugins.callHook('onSettingsChanged', next);
+      return next;
+    },
+    defaultSettings: DEFAULTS,
+
+    // ===== 词库分组 =====
+    // groups: [{id, name, builtin?, enabled, created}] ；enabled=false 的词库不参与学习/复习/默写
+    ensureGroups() {
+      let groups = this.get('groups', null);
+      let changed = false;
+      if (!Array.isArray(groups)) { groups = []; changed = true; }
+      if (!groups.some(g => g.id === BUILTIN_GROUP_ID)) {
+        groups.unshift(Object.assign({}, BUILTIN_GROUP));
+        changed = true;
+      }
+      groups.forEach(g => {
+        if (typeof g.enabled !== 'boolean') { g.enabled = true; changed = true; }
+        if (!g.name) { g.name = g.builtin ? BUILTIN_GROUP.name : '未命名词库'; changed = true; }
+      });
+      // 旧版自定义单词没有分组 → 归入「我的词库」
+      const custom = this.get('customWords', []);
+      let hasUngrouped = false;
+      custom.forEach(w => { if (!w.groupId) hasUngrouped = true; });
+      if (hasUngrouped) {
+        let mine = groups.find(g => g.id === 'mine');
+        if (!mine) { mine = { id: 'mine', name: '我的词库', enabled: true, created: Date.now() }; groups.push(mine); }
+        custom.forEach(w => { if (!w.groupId) w.groupId = 'mine'; });
+        this.set('groups', groups);
+        this.set('customWords', custom);
+        return groups;
+      }
+      if (changed) this.set('groups', groups);
+      return groups;
+    },
+    getGroups() { return this.ensureGroups().map(g => Object.assign({}, g)); },
+    saveGroups(list) { this.set('groups', list); return list; },
+    getGroup(id) { return this.getGroups().find(g => g.id === id) || null; },
+    enabledGroupIds() {
+      return new Set(this.getGroups().filter(g => g.enabled !== false).map(g => g.id));
+    },
+    addGroup(name) {
+      const groups = this.getGroups();
+      const g = {
+        id: uid('g'),
+        name: String(name || '').trim() || '新词库',
+        enabled: true,
+        created: Date.now()
+      };
+      groups.push(g);
+      this.saveGroups(groups);
+      return g;
+    },
+    renameGroup(id, name) {
+      name = String(name || '').trim();
+      if (!name) throw new Error('名称不能为空');
+      const groups = this.getGroups();
+      const g = groups.find(x => x.id === id);
+      if (!g) throw new Error('词库不存在');
+      if (g.builtin) throw new Error('内置词库不能改名');
+      g.name = name;
+      this.saveGroups(groups);
+      return g;
+    },
+    setGroupEnabled(id, on) {
+      const groups = this.getGroups();
+      const g = groups.find(x => x.id === id);
+      if (!g) return null;
+      g.enabled = !!on;
+      this.saveGroups(groups);
+      XY.plugins && XY.plugins.callHook('onGroupsChanged', { id, enabled: g.enabled });
+      return g;
+    },
+    defaultCustomGroup() {
+      const groups = this.getGroups();
+      let g = groups.find(x => !x.builtin);
+      if (!g) {
+        g = { id: uid('g'), name: '我的词库', enabled: true, created: Date.now() };
+        groups.push(g);
+        this.saveGroups(groups);
+      }
+      return g;
+    },
+    removeGroup(id) {
+      const groups = this.getGroups();
+      const g = groups.find(x => x.id === id);
+      if (!g) return 0;
+      if (g.builtin) throw new Error('内置词库不能删除');
+      const removedIds = this.customWords().filter(w => w.groupId === id).map(w => w.id);
+      this.saveGroups(groups.filter(x => x.id !== id));
+      this.set('customWords', this.customWords().filter(w => w.groupId !== id));
+      if (removedIds.length) {
+        const map = this.getProgress();
+        removedIds.forEach(wid => { delete map[wid]; });
+        this.setProgress(map);
+      }
+      XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'removeGroup', id, removed: removedIds.length });
+      return removedIds.length;
+    },
+
+    // ===== 单词 =====
+    builtinWords: [],
+    async loadBuiltin() {
+      const res = await fetch('data/words-1600.json');
+      const data = await res.json();
+      this.builtinWords = data.map(w => ({
+        id: 'b' + w.id,
+        word: w.word,
+        phonetic: w.phonetic || '',
+        pos: w.pos || '',
+        meaning: w.meaning || '',
+        groupId: BUILTIN_GROUP_ID,
+        type: 'word',
+        source: 'builtin'
+      }));
+      return this.builtinWords;
+    },
+    customWords() { return this.get('customWords', []); },
+    getWords() {
+      this.ensureGroups();
+      return this.builtinWords.concat(this.customWords());
+    },
+    // 仅「已启用」词库中的单词：学习、复习、默写、统计都以此为准
+    getActiveWords() {
+      const ids = this.enabledGroupIds();
+      return this.getWords().filter(w => ids.has(w.groupId));
+    },
+    getWord(id) { return this.getWords().find(w => String(w.id) === String(id)) || null; },
+    _idSeq: 0,
+    makeWord(obj, groupId) {
+      const word = String(obj.word || '').trim();
+      // 自增序号兜底：批量导入同一毫秒内也绝不产生重复 id（进度按 id 映射，重复会导致进度错乱）
+      XY.store._idSeq = ((XY.store._idSeq || 0) + 1) % 1e6;
+      return {
+        id: obj.id || ('c' + Date.now().toString(36) + XY.store._idSeq.toString(36) + Math.floor(Math.random() * 1e6).toString(36)),
+        word,
+        phonetic: String(obj.phonetic || '').trim(),
+        pos: String(obj.pos || '').trim(),
+        meaning: String(obj.meaning || '').trim(),
+        groupId,
+        type: (obj.type === 'phrase' || /\s/.test(word)) ? 'phrase' : 'word',
+        source: 'custom'
+      };
+    },
+    addWord(obj) {
+      this.ensureGroups();
+      let groupId = obj.groupId;
+      if (!groupId || !this.getGroup(groupId)) groupId = this.defaultCustomGroup().id;
+      const w = this.makeWord(obj, groupId);
+      if (!w.word || !w.meaning) throw new Error('英文和中文释义不能为空');
+      const list = this.customWords();
+      const key = s => String(s || '').trim().toLowerCase();
+      if (list.some(x => x.groupId === groupId && key(x.word) === key(w.word))) {
+        throw new Error('该词库中已存在这个单词');
+      }
+      list.push(w);
+      this.set('customWords', list);
+      XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'add', word: w });
+      return w;
+    },
+    updateWord(id, patch) {
+      const list = this.customWords();
+      const w = list.find(x => String(x.id) === String(id));
+      if (!w) throw new Error('只能修改自定义词库中的单词');
+      if (patch.groupId && !this.getGroup(patch.groupId)) throw new Error('目标词库不存在');
+      Object.assign(w, patch);
+      if (patch.word !== undefined && patch.type === undefined) w.type = /\s/.test(String(w.word || '').trim()) ? 'phrase' : 'word';
+      this.set('customWords', list);
+      XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'update', word: w });
+      return w;
+    },
+    removeWord(id) {
+      const list = this.customWords().filter(x => String(x.id) !== String(id));
+      this.set('customWords', list);
+      const map = this.getProgress();
+      if (map[id]) { delete map[id]; this.setProgress(map); }
+      XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'remove', id });
+    },
+    // 批量删除自定义单词（内置词不受影响），同时清掉对应进度
+    removeWords(ids) {
+      const del = new Set((ids || []).map(String));
+      const list = this.customWords();
+      const removed = list.filter(w => del.has(String(w.id))).map(w => w.id);
+      if (!removed.length) return 0;
+      const rset = new Set(removed.map(String));
+      this.set('customWords', list.filter(w => !rset.has(String(w.id))));
+      const map = this.getProgress();
+      let changed = false;
+      removed.forEach(id => { if (map[id]) { delete map[id]; changed = true; } });
+      if (changed) this.setProgress(map);
+      XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'batchRemove', ids: removed });
+      return removed.length;
+    },
+    // 批量移动自定义单词到另一个自定义词库
+    moveWords(ids, groupId) {
+      const target = this.getGroup(groupId);
+      if (!target || target.builtin) throw new Error('请选择自定义词库');
+      const set = new Set((ids || []).map(String));
+      const list = this.customWords();
+      let n = 0;
+      list.forEach(w => {
+        if (set.has(String(w.id)) && w.groupId !== groupId) { w.groupId = groupId; n++; }
+      });
+      if (n) {
+        this.set('customWords', list);
+        XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'move', ids: Array.from(set), groupId });
+      }
+      return n;
+    },
+    // Import: plain text (word TAB meaning / word,meaning / word | meaning), JSON array, CSV
+    parseWords(text) {
+      text = String(text || '').replace(/^\uFEFF/, '').trim();
+      if (!text) return [];
+      if (text[0] === '[' || text[0] === '{') {
+        let data = JSON.parse(text);
+        if (data && !Array.isArray(data) && Array.isArray(data.words)) data = data.words;
+        if (!Array.isArray(data)) throw new Error('JSON 需为单词数组');
+        return data.map(o => ({
+          word: o.word || o.en || '',
+          phonetic: o.phonetic || o.ipa || '',
+          pos: o.pos || '',
+          meaning: o.meaning || o.cn || o.translation || '',
+          type: o.type || ''
+        })).filter(o => o.word && o.meaning);
+      }
+      const out = [];
+      text.split(/\r?\n/).forEach(line => {
+        line = line.trim();
+        if (!line) return;
+        // 只跳过真正的表头行（第二列是「释义 / 中文」等表头词），
+        // 否则词表里的 "word" 与 "English" 两个真实词条会被误删
+        if (/^(word|单词|英文|en|english)[,\t|]/i.test(line)) {
+          const head = line.split(/[,\t|]/).map(s => s.trim().toLowerCase());
+          if (head.length >= 2 && /^(meaning|translation|cn|中文|释义|意思|翻译|解释|词性)$/.test(head[1])) return;
+        }
+        // 导出格式（TAB 三列）：英文 <TAB> 音标 <TAB> 释义 → 重新导入时还原音标，避免音标并进释义
+        if (line.includes('\t')) {
+          const tp = line.split('\t').map(s => s.trim());
+          if (tp.length >= 3 && tp[0] && tp[2]) {
+            const word = tp[0];
+            const meaning = tp.slice(2).join(' ').trim();
+            const pm = /^([a-zA-Z./& ]+?\.)/.exec(meaning);
+            let pos = pm ? pm[1].trim() : '';
+            let phonetic = '';
+            if (/^\/.+\/$|^\[.+\]$/.test(tp[1])) {
+              phonetic = tp[1].replace(/^\[|\]$|^\/|\/$/g, '').trim();
+            } else if (/^[a-zA-Z./& ]+?\.$/.test(tp[1])) {
+              pos = tp[1]; // 词性列（n. / adv. 等）
+            } else if (!/[\u4e00-\u9fff]/.test(tp[1])) {
+              phonetic = tp[1].replace(/^\[|\]$|^\/|\/$/g, '').trim(); // 裸音标（导出格式往返）
+            }
+            out.push({ word, phonetic, pos, meaning, type: /\s/.test(word) ? 'phrase' : 'word' });
+            return;
+          }
+        }
+        // 常见自建词表格式：英文 + 音标（/.../ 或 [...]）+ 词性/释义
+        const ipaLine = /^([A-Za-z][A-Za-z'’\-\. ]*?)\s+([\[/][^\]\/]{1,80}[\]/])\s+(.+)$/.exec(line);
+        if (ipaLine) {
+          const word = ipaLine[1].trim();
+          const phonetic = ipaLine[2].replace(/^\[|\]$|^\/|\/$/g, '').trim();
+          const meaning = ipaLine[3].trim();
+          const pm = /^([a-zA-Z./& ]+?\.)/.exec(meaning);
+          out.push({ word, phonetic, pos: pm ? pm[1].trim() : '', meaning, type: /\s/.test(word) ? 'phrase' : 'word' });
+          return;
+        }
+        let parts = line.split(/\t|\||,|，|\s{2,}/).map(s => s.trim()).filter(Boolean);
+        if (parts.length < 2) {
+          // 支持短语：英文部分（可含空格）+ 空白 + 中文释义，如 "look after 照顾"
+          const m = /^([A-Za-z][A-Za-z'’\-\. ]*?)\s+([\u4e00-\u9fa5（(【\[].*)$/.exec(line);
+          if (m) parts = [m[1].trim(), m[2].trim()];
+          else parts = line.split(/\s+/);
+        }
+        if (parts.length < 2) return;
+        const word = parts[0];
+        const meaning = parts.slice(1).join(' ');
+        const pm = /^([a-zA-Z./& ]+?\.)/.exec(meaning);
+        out.push({ word, meaning, phonetic: '', pos: pm ? pm[1].trim() : '', type: /\s/.test(word) ? 'phrase' : 'word' });
+      });
+      return out;
+    },
+    // groupOpt: { groupId } 导入到已有词库；{ name } 新建一个词库；都不传则进默认自定义词库
+    // replace=true 时清空目标词库旧词及其进度；同词库内重复词自动跳过，避免重复导入翻倍
+    importWords(text, replace, groupOpt) {
+      groupOpt = groupOpt || {};
+      let payload = { text, replace: !!replace, incoming: this.parseWords(text) };
+      if (XY.plugins && XY.plugins.callHook('beforeImport', payload) === false) return [];
+      if (!payload.incoming.length) throw new Error('没有解析到有效单词');
+      let group = groupOpt.groupId ? this.getGroup(groupOpt.groupId) : null;
+      if (!group) group = groupOpt.name ? this.addGroup(groupOpt.name) : this.defaultCustomGroup();
+      const all = this.customWords();
+      if (payload.replace) {
+        const removed = all.filter(w => w.groupId === group.id).map(w => w.id);
+        const remain = all.filter(w => w.groupId !== group.id);
+        this.set('customWords', remain);
+        if (removed.length) {
+          const map = this.getProgress();
+          let changed = false;
+          removed.forEach(id => { if (map[id]) { delete map[id]; changed = true; } });
+          if (changed) this.setProgress(map);
+        }
+        XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'replace', groupId: group.id, removed: removed.length });
+      }
+      const list = this.customWords();
+      const keyOf = s => String(s || '').trim().toLowerCase();
+      const existing = new Set(list.filter(w => w.groupId === group.id).map(w => keyOf(w.word)));
+      const added = [], skipped = [];
+      payload.incoming.forEach(o => {
+        const w = this.makeWord(Object.assign({}, o, { groupId: group.id }), group.id);
+        if (!w.word || !w.meaning) return;
+        const k = keyOf(w.word);
+        if (existing.has(k)) { skipped.push(w.word); return; }
+        existing.add(k);
+        list.push(w);
+        added.push(w);
+      });
+      if (added.length) {
+        this.set('customWords', list);
+        XY.plugins && XY.plugins.callHook('onWordsChanged', { action: 'import', added: added.length, skipped: skipped.length, groupId: group.id });
+      }
+      XY.plugins && XY.plugins.callHook('afterImport', { added, skipped, group, replaced: !!payload.replace });
+      return added;
+    },
+    exportWords(format, groupId) {
+      let list = this.getWords();
+      if (groupId && groupId !== 'all') list = list.filter(w => w.groupId === groupId);
+      if (format === 'json') return JSON.stringify(list, null, 2);
+      return list.map(w => {
+        const p = String(w.pos || '').trim();
+        const m = (p && !String(w.meaning || '').startsWith(p)) ? (p + ' ' + w.meaning) : String(w.meaning || '');
+        return [w.word, w.phonetic || '', m].join('\t');
+      }).join('\n');
+    },
+
+    // ===== 进度 =====
+    getProgress() { return this.get('progress', {}); },
+    setProgress(map) { return this.set('progress', map); },
+    getRecord(id) { return this.getProgress()[id] || null; },
+    setRecord(id, rec) {
+      const map = this.getProgress();
+      map[id] = rec;
+      this.setProgress(map);
+    },
+    clearProgress() { this.remove('progress'); }
+  };
+  XY.store = store;
+})();

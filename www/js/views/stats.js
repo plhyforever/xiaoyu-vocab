@@ -1,1 +1,84 @@
-KGZ1bmN0aW9uICgpIHsKICBjb25zdCBYWSA9IHdpbmRvdy5YWSA9IHdpbmRvdy5YWSB8fCB7fTsKICBjb25zdCB1aSA9IFhZLnVpOwoKICAvLyDmn5DlpKnnmoTlpI3kuaDmrKHmlbDvvJrmnaXoh6rmr4/mnaHorrDlvZXnmoQgaGlzdG9yee+8iOavj+asoeivhOWIhumDveS8mueVmeS4iyB7ZCwgcn3vvInvvJvmsqHmnIkgaGlzdG9yeSDnmoTml6forrDlvZXpgIDlm54gbGFzdAogIGZ1bmN0aW9uIGRheUFjdGl2aXR5KGVudHJpZXMpIHsKICAgIGNvbnN0IG1hcCA9IHt9OwogICAgZW50cmllcy5mb3JFYWNoKHIgPT4gewogICAgICBpZiAoQXJyYXkuaXNBcnJheShyLmhpc3RvcnkpICYmIHIuaGlzdG9yeS5sZW5ndGgpIHsKICAgICAgICByLmhpc3RvcnkuZm9yRWFjaChoID0+IHsgaWYgKGggJiYgaC5kKSBtYXBbaC5kXSA9IChtYXBbaC5kXSB8fCAwKSArIDE7IH0pOwogICAgICB9IGVsc2UgaWYgKHIubGFzdCkgewogICAgICAgIG1hcFtyLmxhc3RdID0gKG1hcFtyLmxhc3RdIHx8IDApICsgMTsKICAgICAgfQogICAgfSk7CiAgICByZXR1cm4gbWFwOwogIH0KCiAgZnVuY3Rpb24gcmVuZGVyKGNvbnRhaW5lcikgewogICAgY29uc3QgcyA9IFhZLnN0b3JlLmdldFNldHRpbmdzKCk7CiAgICBjb25zdCB3b3JkcyA9IFhZLnN0b3JlLmdldEFjdGl2ZVdvcmRzKCk7CiAgICBjb25zdCByZWNzID0gWFkuc3RvcmUuZ2V0UHJvZ3Jlc3MoKTsKICAgIGNvbnN0IGFjdGl2ZSA9IG5ldyBTZXQod29yZHMubWFwKHcgPT4gdy5pZCkpOwogICAgY29uc3QgZW50cmllcyA9IE9iamVjdC5rZXlzKHJlY3MpLmZpbHRlcihpZCA9PiBhY3RpdmUuaGFzKGlkKSkubWFwKGlkID0+IHJlY3NbaWRdKTsKICAgIGNvbnN0IGxlYXJuZWQgPSBlbnRyaWVzLmxlbmd0aDsKICAgIGNvbnN0IGludGVydmFscyA9IHMuaW50ZXJ2YWxzICYmIHMuaW50ZXJ2YWxzLmxlbmd0aCA/IHMuaW50ZXJ2YWxzIDogWzEsIDIsIDQsIDcsIDE1LCAzMF07CiAgICBjb25zdCBtYXN0ZXJTdGFnZSA9IE1hdGgubWF4KDAsIGludGVydmFscy5sZW5ndGggLSAxKTsKICAgIGNvbnN0IG1hc3RlcmVkID0gZW50cmllcy5maWx0ZXIociA9PiAoci5zdGFnZSB8fCAwKSA+PSBtYXN0ZXJTdGFnZSAmJiAhci5zaGFreSkubGVuZ3RoOwogICAgY29uc3QgZHVlID0gWFkuc3JzLmR1ZVdvcmRzKCkubGVuZ3RoOwoKICAgIC8vIOacgOi/kSA3IOWkqe+8iOaMieWOhuWPsuiusOW9lee7n+iuoeavj+WkqeeahOWkjeS5oOasoeaVsO+8iQogICAgY29uc3QgYWN0aXZpdHkgPSBkYXlBY3Rpdml0eShlbnRyaWVzKTsKICAgIGNvbnN0IGRheXMgPSBbXTsKICAgIGZvciAobGV0IGkgPSA2OyBpID49IDA7IGktLSkgewogICAgICBjb25zdCBkID0gbmV3IERhdGUoRGF0ZS5ub3coKSAtIGkgKiA4NjQwMDAwMCk7CiAgICAgIGNvbnN0IGtleSA9IHVpLnRvZGF5U3RyKGQpOwogICAgICBkYXlzLnB1c2goeyBsYWJlbDoga2V5LnNsaWNlKDUpLnJlcGxhY2UoJy0nLCAnLycpLCBjb3VudDogYWN0aXZpdHlba2V5XSB8fCAwIH0pOwogICAgfQogICAgY29uc3QgbWF4ID0gTWF0aC5tYXgoMSwgLi4uZGF5cy5tYXAoZCA9PiBkLmNvdW50KSk7CiAgICAvLyDov57nu63miZPljaHvvJrku4rlpKnov5jmsqHog4zkuI3nrpfkuK3mlq3vvJvmjInlrozmlbTljoblj7LlvoDliY3mlbDvvIzkuI3lj5fov5EgNyDlpKnmn7Hnirblm77nqpflj6PpmZDliLYKICAgIGxldCBzdHJlYWsgPSAwOwogICAgbGV0IHN0YXJ0T2Zmc2V0ID0gYWN0aXZpdHlbdWkudG9kYXlTdHIoKV0gPiAwID8gMCA6IDE7CiAgICBmb3IgKGxldCBpID0gc3RhcnRPZmZzZXQ7IDsgaSsrKSB7CiAgICAgIGNvbnN0IGtleSA9IHVpLnRvZGF5U3RyKG5ldyBEYXRlKERhdGUubm93KCkgLSBpICogODY0MDAwMDApKTsKICAgICAgaWYgKGFjdGl2aXR5W2tleV0gPiAwKSBzdHJlYWsrKzsKICAgICAgZWxzZSBicmVhazsKICAgIH0KICAgIGNvbnN0IHRvdGFsU3RhZ2VzID0gTWF0aC5tYXgoMSwgaW50ZXJ2YWxzLmxlbmd0aCk7CgogICAgbGV0IGh0bWwgPSAnPGRpdiBjbGFzcz0ic3RhdC1ncmlkIj4nICsKICAgICAgJzxkaXYgY2xhc3M9InN0YXQtYm94Ij48ZGl2IGNsYXNzPSJudW0iPicgKyBsZWFybmVkICsgJzwvZGl2PjxkaXYgY2xhc3M9ImxhYiI+5bey5a2mIC8gJyArIHdvcmRzLmxlbmd0aCArICc8L2Rpdj48L2Rpdj4nICsKICAgICAgJzxkaXYgY2xhc3M9InN0YXQtYm94Ij48ZGl2IGNsYXNzPSJudW0iPicgKyBtYXN0ZXJlZCArICc8L2Rpdj48ZGl2IGNsYXNzPSJsYWIiPuW3suaOjOaPoTwvZGl2PjwvZGl2PicgKwogICAgICAnPGRpdiBjbGFzcz0ic3RhdC1ib3giPjxkaXYgY2xhc3M9Im51bSI+JyArIGR1ZSArICc8L2Rpdj48ZGl2IGNsYXNzPSJsYWIiPuW+heWkjeS5oDwvZGl2PjwvZGl2PicgKwogICAgICAnPC9kaXY+JzsKICAgIGh0bWwgKz0gJzxkaXYgY2xhc3M9ImNhcmQiPjxkaXYgY2xhc3M9InJvdyBiZXR3ZWVuIj48aDI+6L+RIDcg5aSp5aSN5LmgPC9oMj48c3BhbiBjbGFzcz0iY2hpcCI+6L+e57utICcgKyBzdHJlYWsgKyAnIOWkqTwvc3Bhbj48L2Rpdj4nICsKICAgICAgJzxkaXYgY2xhc3M9ImJhcnMiPicgKyBkYXlzLm1hcChkID0+CiAgICAgICAgJzxkaXYgY2xhc3M9ImJhci1jb2wiPjxkaXYgY2xhc3M9ImJhciIgc3R5bGU9ImhlaWdodDonICsgTWF0aC5tYXgoMiwgTWF0aC5yb3VuZChkLmNvdW50IC8gbWF4ICogOTApKSArICdweCI+PC9kaXY+PHNwYW4+JyArIGQubGFiZWwgKyAnPC9zcGFuPjxzcGFuIGNsYXNzPSJzbWFsbCI+JyArIGQuY291bnQgKyAnPC9zcGFuPjwvZGl2PicKICAgICAgKS5qb2luKCcnKSArICc8L2Rpdj48L2Rpdj4nOwogICAgaHRtbCArPSAnPGRpdiBjbGFzcz0iY2FyZCI+PGgyPuiusOW/humYtuauteWIhuW4gzwvaDI+JzsKICAgIGZvciAobGV0IHN0YWdlID0gMDsgc3RhZ2UgPCB0b3RhbFN0YWdlczsgc3RhZ2UrKykgewogICAgICBjb25zdCBuID0gZW50cmllcy5maWx0ZXIociA9PiAoci5zdGFnZSB8fCAwKSA9PT0gc3RhZ2UpLmxlbmd0aDsKICAgICAgY29uc3QgZGF5c0xhYmVsID0gaW50ZXJ2YWxzW01hdGgubWluKHN0YWdlLCBpbnRlcnZhbHMubGVuZ3RoIC0gMSldOwogICAgICBjb25zdCBwY3QgPSBsZWFybmVkID8gTWF0aC5yb3VuZChuIC8gbGVhcm5lZCAqIDEwMCkgOiAwOwogICAgICBodG1sICs9ICc8ZGl2IHN0eWxlPSJtYXJnaW4tYm90dG9tOjlweCI+PGRpdiBjbGFzcz0icm93IGJldHdlZW4gc21hbGwiPjxzcGFuPuesrCAnICsgKHN0YWdlICsgMSkgKyAnIOmYtiDCtyAnICsgZGF5c0xhYmVsICsgJyDlpKknICsgKHN0YWdlID09PSBtYXN0ZXJTdGFnZSA/ICcgwrcg5bey5o6M5o+hJyA6ICcnKSArICc8L3NwYW4+PHNwYW4+JyArIG4gKyAnPC9zcGFuPjwvZGl2PjxkaXYgY2xhc3M9InByb2dyZXNzIj48aSBzdHlsZT0id2lkdGg6JyArIHBjdCArICclIj48L2k+PC9kaXY+PC9kaXY+JzsKICAgIH0KICAgIGh0bWwgKz0gJzwvZGl2Pic7CiAgICBjb25zdCBzaGFreSA9IFhZLnNycy5zaGFreVdvcmRzKCk7CiAgICBjb25zdCBncmFkID0gcy5zaGFreUdyYWR1YXRlOwogICAgaHRtbCArPSAnPGRpdiBjbGFzcz0iY2FyZCI+PGgyPuS4jeeGn+WNleivjembhiA8c3BhbiBjbGFzcz0iY2hpcCI+JyArIHNoYWt5Lmxlbmd0aCArICc8L3NwYW4+PC9oMj4nICsKICAgICAgJzxkaXYgY2xhc3M9Im11dGVkIHNtYWxsIiBzdHlsZT0ibWFyZ2luLWJvdHRvbTo4cHgiPuetlOmUmeaIluaKveajgOWksei0peeahOivjeS8mui/m+WFpei/memHjO+8jOi/nue7reetlOWvuSAnICsgZ3JhZCArICcg5qyh5ZCO56e75Ye644CCPC9kaXY+JyArCiAgICAgIChzaGFreS5sZW5ndGgKICAgICAgICA/IHNoYWt5LnNsaWNlKDAsIDYwKS5tYXAodyA9PiB7CiAgICAgICAgICAgIGNvbnN0IHIgPSByZWNzW3cuaWRdIHx8IHt9OwogICAgICAgICAgICByZXR1cm4gJzxkaXYgY2xhc3M9IndvcmQtaXRlbSI+PGRpdj48ZGl2IGNsYXNzPSJlbiI+JyArIHVpLmVzYyh3LndvcmQpICsgJzwvZGl2PjxkaXYgY2xhc3M9ImNuIj4nICsgdWkuZXNjKHcubWVhbmluZykgKyAnPC9kaXY+PC9kaXY+JyArCiAgICAgICAgICAgICAgJzxzcGFuIGNsYXNzPSJjaGlwIj7ov57lr7kgJyArIChyLnN0cmVhayB8fCAwKSArICcvJyArIGdyYWQgKyAnPC9zcGFuPjwvZGl2Pic7CiAgICAgICAgICB9KS5qb2luKCcnKSArIChzaGFreS5sZW5ndGggPiA2MCA/ICc8ZGl2IGNsYXNzPSJtdXRlZCBzbWFsbCIgc3R5bGU9Im1hcmdpbi10b3A6OHB4Ij7ku4XmmL7npLrliY0gNjAg5Liq77yM5YWxICcgKyBzaGFreS5sZW5ndGggKyAnIOS4qjwvZGl2PicgOiAnJykKICAgICAgICA6ICc8ZGl2IGNsYXNzPSJtdXRlZCI+5pqC5pegPC9kaXY+JykgKwogICAgICAnPC9kaXY+JzsKICAgIGNvbnRhaW5lci5pbm5lckhUTUwgPSBodG1sOwogICAgWFkucGx1Z2lucy5jYWxsSG9vaygnYWZ0ZXJSZW5kZXJTdGF0cycsIHsgY29udGFpbmVyIH0pOwogIH0KCiAgWFkudmlld3MgPSBYWS52aWV3cyB8fCB7fTsKICBYWS52aWV3cy5zdGF0cyA9IHsgdGl0bGU6ICfnu5/orqEnLCByZW5kZXIgfTsKfSkoKTsK
+(function () {
+  const XY = window.XY = window.XY || {};
+  const ui = XY.ui;
+
+  // 某天的复习次数：来自每条记录的 history（每次评分都会留下 {d, r}）；没有 history 的旧记录退回 last
+  function dayActivity(entries) {
+    const map = {};
+    entries.forEach(r => {
+      if (Array.isArray(r.history) && r.history.length) {
+        r.history.forEach(h => { if (h && h.d) map[h.d] = (map[h.d] || 0) + 1; });
+      } else if (r.last) {
+        map[r.last] = (map[r.last] || 0) + 1;
+      }
+    });
+    return map;
+  }
+
+  function render(container) {
+    const s = XY.store.getSettings();
+    const words = XY.store.getActiveWords();
+    const recs = XY.store.getProgress();
+    const active = new Set(words.map(w => w.id));
+    const entries = Object.keys(recs).filter(id => active.has(id)).map(id => recs[id]);
+    const learned = entries.length;
+    const intervals = s.intervals && s.intervals.length ? s.intervals : [1, 2, 4, 7, 15, 30];
+    const masterStage = Math.max(0, intervals.length - 1);
+    const mastered = entries.filter(r => (r.stage || 0) >= masterStage && !r.shaky).length;
+    const due = XY.srs.dueWords().length;
+
+    // 最近 7 天（按历史记录统计每天的复习次数）
+    const activity = dayActivity(entries);
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const key = ui.todayStr(d);
+      days.push({ label: key.slice(5).replace('-', '/'), count: activity[key] || 0 });
+    }
+    const max = Math.max(1, ...days.map(d => d.count));
+    // 连续打卡：今天还没背不算中断；按完整历史往前数，不受近 7 天柱状图窗口限制
+    let streak = 0;
+    let startOffset = activity[ui.todayStr()] > 0 ? 0 : 1;
+    for (let i = startOffset; ; i++) {
+      const key = ui.todayStr(new Date(Date.now() - i * 86400000));
+      if (activity[key] > 0) streak++;
+      else break;
+    }
+    const totalStages = Math.max(1, intervals.length);
+
+    let html = '<div class="stat-grid">' +
+      '<div class="stat-box"><div class="num">' + learned + '</div><div class="lab">已学 / ' + words.length + '</div></div>' +
+      '<div class="stat-box"><div class="num">' + mastered + '</div><div class="lab">已掌握</div></div>' +
+      '<div class="stat-box"><div class="num">' + due + '</div><div class="lab">待复习</div></div>' +
+      '</div>';
+    html += '<div class="card"><div class="row between"><h2>近 7 天复习</h2><span class="chip">连续 ' + streak + ' 天</span></div>' +
+      '<div class="bars">' + days.map(d =>
+        '<div class="bar-col"><div class="bar" style="height:' + Math.max(2, Math.round(d.count / max * 90)) + 'px"></div><span>' + d.label + '</span><span class="small">' + d.count + '</span></div>'
+      ).join('') + '</div></div>';
+    html += '<div class="card"><h2>记忆阶段分布</h2>';
+    for (let stage = 0; stage < totalStages; stage++) {
+      const n = entries.filter(r => (r.stage || 0) === stage).length;
+      const daysLabel = intervals[Math.min(stage, intervals.length - 1)];
+      const pct = learned ? Math.round(n / learned * 100) : 0;
+      html += '<div style="margin-bottom:9px"><div class="row between small"><span>第 ' + (stage + 1) + ' 阶 · ' + daysLabel + ' 天' + (stage === masterStage ? ' · 已掌握' : '') + '</span><span>' + n + '</span></div><div class="progress"><i style="width:' + pct + '%"></i></div></div>';
+    }
+    html += '</div>';
+    const shaky = XY.srs.shakyWords();
+    const grad = s.shakyGraduate;
+    html += '<div class="card"><h2>不熟单词集 <span class="chip">' + shaky.length + '</span></h2>' +
+      '<div class="muted small" style="margin-bottom:8px">答错或抽检失败的词会进入这里，连续答对 ' + grad + ' 次后移出。</div>' +
+      (shaky.length
+        ? shaky.slice(0, 60).map(w => {
+            const r = recs[w.id] || {};
+            return '<div class="word-item"><div><div class="en">' + ui.esc(w.word) + '</div><div class="cn">' + ui.esc(w.meaning) + '</div></div>' +
+              '<span class="chip">连对 ' + (r.streak || 0) + '/' + grad + '</span></div>';
+          }).join('') + (shaky.length > 60 ? '<div class="muted small" style="margin-top:8px">仅显示前 60 个，共 ' + shaky.length + ' 个</div>' : '')
+        : '<div class="muted">暂无</div>') +
+      '</div>';
+    container.innerHTML = html;
+    XY.plugins.callHook('afterRenderStats', { container });
+  }
+
+  XY.views = XY.views || {};
+  XY.views.stats = { title: '统计', render };
+})();
