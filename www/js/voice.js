@@ -113,9 +113,12 @@
     const parts = [];
     if (info.engine !== undefined) parts.push('引擎 ' + shortEngine(info.engine));
     if (info.onDevice !== undefined) parts.push('离线识别' + (info.onDevice ? '可用' : '不支持'));
-    if (info.heard !== undefined) parts.push('语音引擎' + (info.heard ? '收到了声音' : '没有收到声音'));
+    if (info.heard !== undefined) parts.push('语音服务' + (info.heard ? '收到声音' : '未收到声音'));
     if (typeof info.micDb === 'number' && info.micDb !== -2) {
       parts.push(info.micDb === -1 ? '麦克风自检失败' : '麦克风电平 ' + info.micDb + 'dB' + (info.micDb > -45 ? '（有声音）' : '（近乎无声）'));
+    }
+    if (typeof info.micPeakDb === 'number' && info.micPeakDb !== -2 && info.micPeakDb !== info.micDb) {
+      parts.push('峰值 ' + info.micPeakDb + 'dB');
     }
     if (info.trace) parts.push('过程 ' + info.trace);
     return parts.join(' ｜ ');
@@ -166,10 +169,17 @@
     };
     const onResult = d => {
       if (!active) return;
-      const t = (d && d.text) || lastText;
-      if (!t) { endWithDiag(plugin, '', 'no_match'); return; }
+      let alts = [];
+      try {
+        if (d && typeof d.alternativesJson === 'string') {
+          const parsed = JSON.parse(d.alternativesJson);
+          if (Array.isArray(parsed)) alts = parsed.filter(x => typeof x === 'string' && x.trim());
+        }
+      } catch (e) {}
+      const t = (d && d.text) || lastText || alts[0] || '';
+      if (!t && !alts.length) { endWithDiag(plugin, '', 'no_match'); return; }
       lastText = t;
-      endSession(t, null);
+      endSession(t, null, { alternatives: alts, onDevice: !!(d && d.onDevice) });
     };
     const onError = d => {
       if (!active) return;
@@ -197,7 +207,7 @@
         }
       } else if (st === 'retry' || st === 'retryFresh') {
         if (handlers.onStatus) {
-          const which = d && d.onDevice ? '离线识别' : '标准识别';
+          const which = d && d.onDevice ? '设备端离线识别' : '系统语音识别';
           let msg = '重试中…';
           if (st === 'retry' && d && d.attempt && d.total) msg = '切换' + which + '重试（' + d.attempt + '/' + d.total + '）…';
           else if (st === 'retryFresh') msg = '识别服务未响应，重新启动中…';
@@ -206,7 +216,7 @@
       } else if (st === 'speech') {
         if (handlers.onStatus) handlers.onStatus('正在听…一个字母一个字母读');
       } else if (st === 'ready') {
-        if (handlers.onStatus) handlers.onStatus('请开始一个字母一个字母地读…');
+        if (handlers.onStatus) handlers.onStatus('请开始一个字母一个字母地读，读完停顿一下或点「说完了」…');
       }
     };
     const onRms = d => {
@@ -229,7 +239,7 @@
       return { ok: false, error: String((e && e.message) || e) };
     }
 
-    // 4) 启动识别；若 30 秒内没有任何结果，自动收尾（带诊断）
+    // 4) 启动识别；若 45 秒内没有任何结果（多档引擎轮换需要时间），自动收尾（带诊断）
     endTimer = setTimeout(() => {
       if (!active) return;
       stopNative();
@@ -238,10 +248,10 @@
         if (lastText) endSession(lastText, null);
         else endWithDiag(plugin, '', 'no_result');
       }, 4000);
-    }, 30000);
+    }, 45000);
 
     try {
-      const res = await plugin.start({ language: 'en-US', partialResults: true, onDevice: false, onDeviceFallback: true });
+      const res = await plugin.start({ language: 'en-US', partialResults: false, onDevice: false, onDeviceFallback: true, maxResults: 5 });
       if (res && res.started === false) {
         active = false; nativeMode = false;
         clearTimeout(endTimer);

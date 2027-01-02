@@ -480,7 +480,8 @@
       'audio': '麦克风录音失败，可能被其他应用占用',
       'client': '系统语音识别服务异常',
       'no_match': '识别引擎没有匹配到字母，请靠近麦克风、一个字母一个字母读清楚些',
-      'speech_timeout': '语音识别引擎没有收到声音（可能该引擎不识别英语，或语音服务未响应）',
+      'no_speech': '没有听到声音，请靠近麦克风、一个字母一个字母读清楚些',
+      'speech_timeout': '系统语音服务识别英文拼读超时（已尝试多个引擎）；可切换「手写默写」，或在系统语音设置中下载英语（美国）语音包',
       'busy': '语音识别服务正忙，请稍后再试',
       'permission': '没有麦克风权限，请在系统设置中允许本应用录音',
       'language_not_supported': '设备的语音服务不支持英语（en-US）识别',
@@ -1010,7 +1011,19 @@
             }
             const finalText = text || state.voice.text || '';
             state.voice.text = finalText; state.voice.raw = finalText;
-            const parsed = XY.voice.parseSpelled(finalText);
+            // 多候选只在首选没有解析出字母时兜底，不挑「更接近答案」的候选，判分仍严格逐字母
+            const alts = info && Array.isArray(info.alternatives) ? info.alternatives : [];
+            let parsed = XY.voice.parseSpelled(finalText);
+            if (!parsed.letters) {
+              for (let i = 0; i < alts.length; i++) {
+                const p = XY.voice.parseSpelled(alts[i]);
+                if (p.letters) {
+                  parsed = p;
+                  state.voice.text = alts[i]; state.voice.raw = alts[i];
+                  break;
+                }
+              }
+            }
             if (!parsed.letters) {
               state.voice.status = parsed.words
                 ? '要一个字母一个字母地读，不要直接读整个单词'

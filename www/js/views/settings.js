@@ -142,7 +142,7 @@
       section('remind', '提醒', remind) +
       pluginsCard +
       section('data', '数据', data) +
-      '<div class="about muted small">小鱼背单词 v1.4.5 · 作者：周奥央</div>';
+      '<div class="about muted small">小鱼背单词 v1.4.6 · 作者：周奥央</div>';
 
     container.innerHTML = html;
 

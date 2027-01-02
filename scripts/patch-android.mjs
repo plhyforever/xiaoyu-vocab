@@ -62,7 +62,7 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const gradlePath = 'android/app/build.gradle';
 let g = fs.readFileSync(gradlePath, 'utf8');
 const versionName = process.env.APP_VERSION_NAME || pkg.version || '1.4.5';
-const versionCode = process.env.APP_VERSION_CODE || String(17);
+const versionCode = process.env.APP_VERSION_CODE || String(18);
 g = g.replace(/versionCode\s+\d+/, 'versionCode ' + versionCode);
 g = g.replace(/versionName\s+"[^"]*"/, 'versionName "' + versionName + '"');
 fs.writeFileSync(gradlePath, g);
